@@ -7,10 +7,10 @@
     ];
 
     extraPackages = [
-      pkgs.unstable.ansible-lint
-      pkgs.unstable.hadolint
-      pkgs.unstable.markdownlint-cli
+      pkgs.hadolint
       pkgs.sqlfluff
+      pkgs.unstable.ansible-lint
+      pkgs.unstable.markdownlint-cli
       pkgs.unstable.shellcheck
       pkgs.unstable.statix
     ];
