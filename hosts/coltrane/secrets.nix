@@ -17,6 +17,17 @@ _: {
         owner = "marv";
       };
 
+      # wobcom ollama API bearer token (nginx in front of it since ~2026-11;
+      # request one from V_Team AI-Innovation). Read at runtime by the
+      # coding-agent model refresh wrapper via `!cat <path>` — never a literal
+      # in the nix store. Set it without leaking it into `ps` (sops set takes a
+      # JSON-encoded string, hence the quoting):
+      #   printf '"%s"' "$TOKEN" | sops set --value-stdin \
+      #     hosts/coltrane/secrets.yaml '["ollama-wobcom-token"]'
+      "ollama-wobcom-token" = {
+        owner = "marv";
+      };
+
       # grafana-viz-mon MCP (monitoring Grafana instance)
       "mcp-grafana-token" = {
         owner = "marv";

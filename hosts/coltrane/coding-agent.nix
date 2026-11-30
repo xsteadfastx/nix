@@ -155,6 +155,14 @@
     # launch (context windows, reasoning, vision are derived from the API,
     # not hand-maintained). The local server caps context at 32768 (its
     # OLLAMA_CONTEXT_LENGTH); wobcom serves full native context.
+    #
+    # wobcom moved behind nginx (TLS on 443, 11434 closed) and now requires an
+    # API bearer token — request one from V_Team AI-Innovation and store it as
+    # `ollama-wobcom-token` in sops. The key is `!cat <secret path>`: the
+    # module's refresh sends it on discovery and writes that same `!command`
+    # into models.json, where pi resolves it at request time. A literal token
+    # would land in /nix/store and in `ps` (the wrapper passes servers as an
+    # argv).
     ollamaServers = [
       {
         name = "ollama-local";
@@ -163,8 +171,8 @@
       }
       {
         name = "ollama-wobcom";
-        baseUrl = "http://ollama.service.wobcom.de:11434/v1";
-        apiKey = "ollama";
+        baseUrl = "https://ollama.service.wobcom.de/v1";
+        apiKey = "!cat ${config.sops.secrets."ollama-wobcom-token".path}";
       }
     ];
     settings = {
