@@ -242,7 +242,7 @@
         args = [
           "--enable-script"
           "--firefoxPath"
-          "${pkgs.librewolf-unwrapped}/lib/librewolf/librewolf"
+          "${pkgs.librewolf-automation}/lib/librewolf/librewolf"
           "--profilePath"
           "/home/marv/.firefox-devtools-mcp"
         ];
@@ -253,6 +253,19 @@
         # closed with status 127" under Claude Code only (pi, started from fish,
         # never had the prefix; 2026-11-12). Empty = whatever the RPATH says.
         env.LD_LIBRARY_PATH = "";
+        # navigator.webdriver: the one thing that makes Cloudflare unusable
+        # from this browser (2026-11-30). Both remote servers publish the flag
+        # through updateWebdriverActiveFlag() in omni.ja, so the pref people
+        # suggest (dom.webdriver.enabled=false) does nothing -- verified. The
+        # package patches the two modules at build time, with a guard that fails
+        # the build if upstream moves the code, and was verified A/B: same
+        # --remote-debugging-port launch, stock reports true, patched reports
+        # false. Only this package is patched; the daily browser
+        # (home-manager/modules/librewolf.nix) stays stock, and no profile pref
+        # in ~/.firefox-devtools-mcp has to be weakened for it.
+        # Why it matters: Turnstile shows the checkbox and, on click, reloads the
+        # challenge forever instead of solving it -- so Cloudflare-protected
+        # sites are simply unreachable from this browser.
       };
       memory = {
         enable = true;

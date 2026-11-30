@@ -24,6 +24,12 @@ pkgs: {
   calibre-dedrm-plugin = pkgs.callPackage ./calibre-dedrm-plugin/package.nix { };
   calibre-deacsm-plugin = pkgs.callPackage ./calibre-deacsm-plugin/package.nix { };
 
+  # LibreWolf for the MCP automation browser: never publishes
+  # navigator.webdriver, so Cloudflare-protected sites are usable from it.
+  # Used only as --firefoxPath (hosts/coltrane/coding-agent.nix); the daily
+  # browser stays stock (home-manager/modules/librewolf.nix).
+  librewolf-automation = pkgs.callPackage ./librewolf-automation.nix { };
+
   # only nixpkgs-unstable has pkgsCross.wasm32-wasip1 (needed for the wasm build)
   zellij-ssh-tint = pkgs.unstable.callPackage ./zellij-ssh-tint/package.nix { };
 }
