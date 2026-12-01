@@ -220,9 +220,43 @@ lib.mkIf cfg.desktop {
       # keeps uBO out of the handshake while plus.rtl.de stays filtered, which is
       # what playback needs. `toOverwrite.filters` replaces the dashboard's user
       # filter list on every start, like the list selection above.
+      #
+      # 2026-11-30: it came back, and these two `@@` lines are applied while it
+      # still fails -- so they do not protect this login. What does is the
+      # trusted-site entry below; the bisect and its cost are documented there.
+      #
       "3rdparty".Extensions."uBlock0@raymondhill.net".toOverwrite.filters = [
         "@@||auth.rtl.de^$document"
         "@@||www.amazon.com/ap/oa^$document"
+      ];
+      # What actually fixes that login (2026-11-30). uBO is the culprit: the two
+      # `@@` filters above are applied and it still fails, but disabling uBO in
+      # the same session makes Keycloak's state-carrying /ap/oa land on
+      # plus.rtl.de/?state=...&session_state=... -- with uBO on, the same hop is
+      # answered by a 301 to the stateless canonical /ap/oa and the endpoint then
+      # arrives without `state` ("Fehlender state-Parameter"). Ruled out by A/B,
+      # not by reasoning: every other extension, query stripping (no `state` in
+      # privacy.query_stripping.strip_list), cookie partitioning (cookieBehavior
+      # 0/4/5), tracking-protection lists, cookie allow permissions,
+      # 3rdPartyStorage grants, deleted amazon.com cookies, a Chrome UA. Document
+      # exceptions do not help either -- `@@||amazon.com^$document` is no better
+      # than the narrow pair -- so it is a scriptlet or a blocked subresource,
+      # not a URL rewrite; the rule is still unidentified. Trusted sites do fix
+      # it (verified: with `netWhitelist` = the three hosts below the flow lands
+      # on plus.rtl.de/?state=...&session_state=...), which is what this list is
+      # for. E-mail/password on the Keycloak page also works and never touches
+      # Amazon.
+      #
+      # Cost: uBO trusted sites are host-wide, so uBO will not filter
+      # www.amazon.com at all, not just the login. Narrow this to the one host
+      # that matters with a bisect once someone identifies the rule.
+      # `toOverwrite` replaces the trusted list on every uBO start, like the
+      # filter selection above, so a trusted site added in the popup does not
+      # stick: add it here.
+      "3rdparty".Extensions."uBlock0@raymondhill.net".toOverwrite.trustedSiteDirectives = [
+        "auth.rtl.de"
+        "www.amazon.com"
+        "na.account.amazon.com"
       ];
       # Add-ons through Firefox's own policy, not home-manager's
       # `profiles.<p>.extensions.packages`: that route installs *unsigned* xpis,
