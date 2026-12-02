@@ -8,13 +8,13 @@
 
 buildNpmPackage rec {
   pname = "paperless-mcp";
-  version = "2.3.0";
+  version = "2.3.1";
 
   src = fetchFromGitHub {
     owner = "baruchiro";
     repo = "paperless-mcp";
     tag = "v${version}";
-    hash = "sha256-r1Ffhr+Eq+XwMy8AbVbEwcpMhvrjmKc38o2X8fKXz6Q=";
+    hash = "sha256-CR+H9OOyTiY9HEi/5sRLxQeHeii9//6Hr1sMJPKCefI=";
   };
 
   npmDepsHash = "sha256-dwxhJEvh4q5zMT+oerrXPu7jicOTwzKyWUhrsJyVi9g=";
