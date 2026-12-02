@@ -346,9 +346,17 @@ in
       // Mod+H/J/K/L is niri's default for focus. Mod+Shift+H/J/K/L is *also* a
       // niri default (focus-monitor), overridden here with sway's move -- monitor
       // focus keeps its other default keys, Mod+Shift+<arrow>.
+      //
+      // J/K use the -or-workspace variants, not plain focus-window-down/up: with
+      // one window per column (the usual case here) the plain actions are a
+      // no-op, so in the overview -- where the arrows move by workspace --
+      // Mod+J/K did nothing at all. These cross into the next workspace when
+      // there is no window above/below, which is exactly what the overview's
+      // hardcoded bare Up/Down do; upstream lists them as the alternative for
+      // this config.
       Mod+H { focus-column-left; }
-      Mod+J { focus-window-down; }
-      Mod+K { focus-window-up; }
+      Mod+J { focus-window-or-workspace-down; }
+      Mod+K { focus-window-or-workspace-up; }
       Mod+L { focus-column-right; }
       Mod+Shift+H { move-column-left; }
       Mod+Shift+J { move-window-down; }
