@@ -94,6 +94,36 @@
         '';
       };
 
+      "www.xsteadfastx.org" = {
+        extraConfig = ''
+          redir https://xsteadfastx.org{uri} permanent
+        '';
+      };
+
+      "xsteadfastx.org" = {
+        extraConfig = ''
+          # Served straight out of the store. The symlink is moved by the
+          # xsteadfastx-org unit (hosts/abed/blog.nix); Caddy resolves it per
+          # request, so a publish needs no reload.
+          root * /nix/var/nix/profiles/blog
+          encode zstd gzip
+
+          # The feed URL from the WordPress/Pelican years. It used to be a
+          # copied index.html in the blog's own build; a redirect is the
+          # honest version and one file less to keep in sync.
+          @feed path /feed /feed/
+          redir @feed /index.xml permanent
+
+          # Hugo fingerprints processed images (_hu_<hash>.webp) and the fonts
+          # only change with a commit, so both are safe to cache forever.
+          @immutable path /fonts/* */*/*/*/*_hu_*.webp
+          header @immutable Cache-Control "public, max-age=31536000, immutable"
+          header /index.xml Cache-Control "public, max-age=3600"
+
+          file_server
+        '';
+      };
+
       "www.christine-preuss.de" = {
         extraConfig = ''
           redir https://christine-preuss.de{uri} permanent
