@@ -1,6 +1,8 @@
 {
   lib,
   writeText,
+  makeSetupHook,
+  runCommand,
   fluffychat,
   paletteFile,
   flavor ? "mocha",
@@ -92,8 +94,28 @@ let
       );
     }
   '';
+
+  # nixpkgs' dartFixupHook passes `--suffix LD_LIBRARY_PATH : \"$path\"`
+  # (nixpkgs@3650b5b0e8): the escaped quotes end up inside the value, so the
+  # last entry -- the libsqlcipher.so dir sqlite3.dart dlopens -- reads `…/lib"`
+  # and the app aborts with "Unable to open database". Patch that one line in
+  # the hook; --replace-fail breaks the build once upstream fixes it, so this
+  # can then simply be dropped.
+  fixHook =
+    hook:
+    if (hook.name or "") != "dart-fixup-hook" then
+      hook
+    else
+      makeSetupHook { name = "dart-fixup-hook"; } (
+        runCommand "dart-fixup-hook.sh" { } ''
+          substitute ${hook}/nix-support/setup-hook $out \
+            --replace-fail '\"$APPLICATION_LD_LIBRARY_PATH\"' '"$APPLICATION_LD_LIBRARY_PATH"'
+        ''
+      );
 in
 fluffychat.overrideAttrs (old: {
+  nativeBuildInputs = map fixHook old.nativeBuildInputs;
+
   # pname/version stay upstream's: the desktop item's `exec` and the app dir
   # under $out/app are derived from them.
   patches = (old.patches or [ ]) ++ [
