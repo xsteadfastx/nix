@@ -14,13 +14,13 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "its-g5-bridge";
-  version = "0.3.0-unstable-2026-09-23";
+  version = "0.3.0-unstable-2026-12-02";
 
   src = fetchFromGitHub {
     owner = "pit711";
     repo = "v2x2map";
-    rev = "6872d24099dc1837a83403ae6abd4d10ad87b012";
-    hash = "sha256-DDyC3sYhdjxbJl+t/gWFqVqSl3dr7fptAB5CDEEs2V0=";
+    rev = "c143be555c6bf6b2e744734c9a680dea19fbb271";
+    hash = "sha256-qN/H2Di/Z5Q2J4pKD5aUFDyEjdwj65mvweYE8oMWKIo=";
   };
 
   nativeBuildInputs = [ makeWrapper ];
