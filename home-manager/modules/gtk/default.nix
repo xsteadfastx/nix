@@ -91,6 +91,9 @@ lib.mkIf cfg.desktop {
     # the GTK/X11 propagation is ours -- its module does not set `gtk.enable`,
     # so without this the cursor name never lands in gtk-3.0/settings.ini.
     pointerCursor = {
+      # Implied until now; home-manager 26.11 wants it spelled out or it warns
+      # that cursor config generation is only "relied on".
+      enable = true;
       size = 24;
       gtk.enable = true;
       x11.enable = true;
