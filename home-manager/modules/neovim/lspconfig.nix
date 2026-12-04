@@ -116,15 +116,38 @@
         	return vim.fn.hostname()
         end
 
+        -- Not every flake here is a NixOS flake: the blog and a few tools are plain
+        -- `packages`/`devShells` flakes, and pointing nixd at a `nixosConfigurations`
+        -- that does not exist kills its nixpkgs provider — every `pkgs.*` and
+        -- `input.lib.*` in the buffer then hovers as "No information available".
+        -- So each expression picks the host configuration when there is one and
+        -- falls back to the flake's own nixpkgs otherwise; the option providers fall
+        -- back to an empty set, which nixd reads as "no options here".
         local function nixd_settings(host, root)
         	local ref = vim.uv.fs_stat(root .. "/.git") and "git+file://" .. root or root
-        	local system = string.format('(builtins.getFlake %q).nixosConfigurations.%q', ref, host)
+        	local flake = string.format("builtins.getFlake %q", ref)
+        	-- `c` is the buffer's host, else any host of the flake: a shared module
+        	-- (`modules/`, `base/`, `flake.nix` in the infrastructure repo) has no host
+        	-- in its path, and this machine's name is not one of that flake's hosts.
+        	-- Every host there carries the same option tree, so the first one will do.
+        	local function when(expr, otherwise)
+        		return string.format(
+        			"let f = %s; cs = f.nixosConfigurations or { }; names = builtins.attrNames cs; "
+        				.. "c = cs.%q or cs.''${builtins.head names}; in if names != [ ] then %s else %s",
+        			flake,
+        			host,
+        			expr,
+        			otherwise
+        		)
+        	end
         	return {
-        		nixpkgs = { expr = system .. ".pkgs" },
+        		nixpkgs = {
+        			expr = when("c.pkgs", "f.inputs.nixpkgs.legacyPackages.''${builtins.currentSystem}"),
+        		},
         		options = {
-        			nixos = { expr = system .. ".options" },
+        			nixos = { expr = when("c.options", "{ }") },
         			home_manager = {
-        				expr = system .. ".options.home-manager.users.type.getSubOptions []",
+        				expr = when("c.options.home-manager.users.type.getSubOptions [ ]", "{ }"),
         			},
         		},
         		host = host,
