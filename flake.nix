@@ -12,7 +12,7 @@
     catppuccin-userstyles.flake = false;
     catppuccin-userstyles.url = "github:catppuccin/userstyles";
     catppuccin.inputs.nixpkgs.follows = "nixpkgs";
-    catppuccin.url = "github:catppuccin/nix/release-26.05";
+    catppuccin.url = "github:catppuccin/nix/release-26.11";
     christine-preuss-de.inputs.nixpkgs.follows = "nixpkgs-unstable";
     christine-preuss-de.url = "github:xsteadfastx/christine-preuss.de";
     coding-agent.inputs.home-manager.follows = "home-manager";
@@ -27,14 +27,14 @@
     fast-nix-gc.url = "github:Mic92/fast-nix-gc";
     flake-utils.url = "github:numtide/flake-utils";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     nixos-anywhere.inputs.nixpkgs.follows = "nixpkgs";
     nixos-anywhere.url = "github:nix-community/nixos-anywhere";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     nixpak.url = "github:nixpak/nixpak";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     pre-commit.inputs.pre-commit-hooks.inputs.nixpkgs.follows = "nixpkgs-unstable";
     pre-commit.url = "git+https://git.xsfx.dev/xsteadfastx/pre-commit-nix.git";
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
@@ -58,8 +58,6 @@
       nixosModules.home-manager = import ./modules/home-manager;
       nixosModules.lix = import ./modules/lix;
       nixosModules.ssh = import ./modules/ssh;
-      # from nixpkgs-unstable: the pinned nixpkgs predates the module/package
-      nixosModules.tlsrouter = import "${inputs.nixpkgs-unstable}/nixos/modules/services/networking/tlsrouter.nix";
       nixosModules.users = import ./modules/users;
       nixosModules.vm-variant = import ./modules/vm-variant;
       overlays.default = import ./overlays { inherit inputs; };

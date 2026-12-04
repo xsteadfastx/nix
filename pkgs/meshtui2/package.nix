@@ -5,7 +5,6 @@
   fetchFromGitHub,
   # python package deps
   meshcore,
-  pycryptodome,
   meshtastic,
   textual,
   pypubsub,
@@ -20,26 +19,9 @@
 # MeshTUI; packaged as `meshtui2` to avoid the name clash with
 # ekollof/meshtui (`meshtui`). Pinned to the v1.0.0 tag.
 #
-# `meshcore` is overridden to a newer version than nixpkgs ships, because
-# jsaveker requires >= 2.3.9.1.
-let
-  meshcorePkg = meshcore.overridePythonAttrs (old: {
-    version = "2.3.10";
-    src = fetchFromGitHub {
-      owner = "meshcore-dev";
-      repo = "meshcore_py";
-      tag = "v2.3.10";
-      hash = "sha256-NzFPtlSnZpJDHDfMUbBWMQ90XIuMmqCfm8073GJjYlQ=";
-    };
-    patches = [ ];
-    # nixpkgs runtimeDepsCheck false-positives on this newer version's metadata
-    # (reports pycryptodome missing though it's an inherited dep).
-    dontCheckRuntimeDeps = true;
-    # pinned nixpkgs meshcore (2.2.8) predates the pycryptodome dep that 2.3.x
-    # requires at runtime (and it isn't inherited by the override).
-    dependencies = old.dependencies ++ [ pycryptodome ];
-  });
-in
+# `meshcore` comes straight from nixpkgs: 26.11 ships 2.3.17, which already
+# satisfies jsaveker's >= 2.3.9.1 and pulls in pycryptodome itself. The
+# override this used to need (nixpkgs 26.05 was still on 2.2.8) is gone.
 buildPythonApplication (finalAttrs: {
   pname = "meshtui2";
   version = "1.0.0";
@@ -74,7 +56,7 @@ buildPythonApplication (finalAttrs: {
     textual
     pypubsub
     cryptography
-    meshcorePkg
+    meshcore
     qrcode
     paho-mqtt
   ];

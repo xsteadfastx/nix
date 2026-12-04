@@ -46,10 +46,10 @@
   zramSwap.memoryPercent = 150;
   system.stateVersion = "25.05";
 
-  services.journald.extraConfig = ''
-    Storage=volatile
-    RuntimeMaxUse=64M
-  '';
+  services.journald.settings.Journal = {
+    Storage = "volatile";
+    RuntimeMaxUse = "64M";
+  };
 
   fileSystems."/var/log" = {
     device = "tmpfs";

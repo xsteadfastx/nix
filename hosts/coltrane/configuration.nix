@@ -334,9 +334,7 @@
     # the user manager still reports OOMPolicy=stop while the system manager
     # reports continue. Applies to scopes created after the user manager
     # restarts (next login).
-    user.extraConfig = ''
-      DefaultOOMPolicy=continue
-    '';
+    user.settings.Manager.DefaultOOMPolicy = "continue";
 
     # Hard ceiling on tasks per user, so a runaway fork storm fails with EAGAIN
     # instead of eating RAM and swap until the OOM killer takes the desktop

@@ -110,10 +110,10 @@ in
   services.tailscale.enable = true;
 
   # nothing here needs to survive a reboot, and every write to the card is wear
-  services.journald.extraConfig = ''
-    Storage=volatile
-    RuntimeMaxUse=64M
-  '';
+  services.journald.settings.Journal = {
+    Storage = "volatile";
+    RuntimeMaxUse = "64M";
+  };
 
   fileSystems."/var/log" = {
     device = "tmpfs";

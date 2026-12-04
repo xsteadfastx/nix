@@ -99,7 +99,6 @@
       (inputs.self.lib.mkNodeExporter "100.124.197.13")
       inputs.disko.nixosModules.disko
       inputs.self.nixosModules.ssh
-      inputs.self.nixosModules.tlsrouter
       inputs.self.nixosModules.users
       inputs.sops-nix.nixosModules.sops
       inputs.srvos.nixosModules.hardware-hetzner-cloud
