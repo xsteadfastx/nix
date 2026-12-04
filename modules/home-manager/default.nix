@@ -23,6 +23,10 @@
   config = {
     # The graphical desktop is Catppuccin (modules/catppuccin.nix).
     catppuccin.enable = config.features.desktop;
+    # catppuccin/nix is splitting `enable` into a global kill switch plus
+    # `autoEnable` (whether ports enroll themselves). Mirror them so the ports
+    # stay on exactly where `enable` put them, here and on >= 27.05.
+    catppuccin.autoEnable = config.catppuccin.enable;
 
     home-manager = {
       useGlobalPkgs = true;

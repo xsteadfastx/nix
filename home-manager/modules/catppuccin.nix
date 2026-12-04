@@ -10,7 +10,12 @@
   imports = [ inputs.catppuccin.homeModules.catppuccin ];
 
   catppuccin = {
-    inherit (nixosConfig.catppuccin) enable flavor accent;
+    inherit (nixosConfig.catppuccin)
+      autoEnable
+      enable
+      flavor
+      accent
+      ;
 
     # Port files from Catppuccin's binary cache instead of building them here.
     cache.enable = true;
