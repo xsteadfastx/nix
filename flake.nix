@@ -53,13 +53,7 @@
       colmenaHive = inputs.colmena.lib.makeHive inputs.self.outputs.colmena;
       lib = import ./lib;
       nixosConfigurations = inputs.self.outputs.colmenaHive.nodes;
-      nixosModules.base = import ./modules/base;
-      nixosModules.coding-agent = inputs.coding-agent.nixosModules.coding-agent-raw;
-      nixosModules.home-manager = import ./modules/home-manager;
-      nixosModules.lix = import ./modules/lix;
-      nixosModules.ssh = import ./modules/ssh;
-      nixosModules.users = import ./modules/users;
-      nixosModules.vm-variant = import ./modules/vm-variant;
+      nixosModules = import ./modules.nix { inherit inputs; };
       overlays.default = import ./overlays { inherit inputs; };
     }
     // inputs.flake-utils.lib.eachDefaultSystem (
