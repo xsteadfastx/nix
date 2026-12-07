@@ -100,9 +100,11 @@ lib.mkIf cfg.desktop {
     };
 
     # The Papirus icon theme comes from catppuccin.gtk.icon.
+    # The font itself comes from home-manager/modules/fonts (the Nerd Font
+    # symlink); installing it here as well would only re-register the same
+    # files through the profile's share/fonts.
     packages = with pkgs; [
       gtkTheme
-      jetbrains-mono-nerd
     ];
 
     # GIMP 3 uses its own CSS theme engine with custom widget classes
@@ -136,10 +138,9 @@ lib.mkIf cfg.desktop {
     };
 
     # 11pt = 14.67px at 96 dpi on the ~92 DPI externals (ghostty runs 15pt =
-    # 20px). The weight is Medium through the fontconfig rule below, not
-    # through this name (libadwaita's CSS would override a weight given here).
+    # 20px). Commit Mono has no Medium, so this is plain Regular.
     font = {
-      name = "JetBrainsMono Nerd Font";
+      name = "CommitMono Nerd Font";
       size = 11;
     };
 
@@ -244,13 +245,13 @@ lib.mkIf cfg.desktop {
           <alias binding="same">
             <family>sans-serif</family>
             <prefer>
-              <family>JetBrainsMono Nerd Font</family>
+              <family>CommitMono Nerd Font</family>
             </prefer>
           </alias>
           <alias binding="same">
             <family>monospace</family>
             <prefer>
-              <family>JetBrainsMono Nerd Font</family>
+              <family>CommitMono Nerd Font</family>
             </prefer>
           </alias>
           <!-- niri's own UI (hotkey overlay, screenshot UI) asks fontconfig for
@@ -259,7 +260,7 @@ lib.mkIf cfg.desktop {
           <alias binding="same">
             <family>mono</family>
             <prefer>
-              <family>JetBrainsMono Nerd Font</family>
+              <family>CommitMono Nerd Font</family>
             </prefer>
           </alias>
           <!-- Flutter apps (FluffyChat) hardcode Material's default family,
@@ -269,24 +270,9 @@ lib.mkIf cfg.desktop {
           <alias binding="same">
             <family>Roboto</family>
             <prefer>
-              <family>JetBrainsMono Nerd Font</family>
+              <family>CommitMono Nerd Font</family>
             </prefer>
           </alias>
-          <!-- At ~92 DPI a Regular stem is ~1.5px, so its edges are all grey
-               ink; Medium keeps a solid core (fully-on ink 0.259 vs 0.222 at
-               20px). So a request for JetBrains Mono at the regular weight
-               gets Medium, whatever asked for it: GTK,
-               libadwaita CSS (which pins font-weight: 400), fuzzel, swaylock.
-               Bold, italic and lighter weights are
-               untouched. -->
-          <match target="pattern">
-            <test name="family" compare="eq"><string>JetBrainsMono Nerd Font</string></test>
-            <!-- qual="all" also matches a request without any weight
-                 (fuzzel, plain fc-match), which a plain eq test misses -->
-            <test qual="all" name="weight" compare="more_eq"><const>regular</const></test>
-            <test qual="all" name="weight" compare="less"><const>medium</const></test>
-            <edit name="weight" mode="assign" binding="strong"><const>medium</const></edit>
-          </match>
         </fontconfig>
       '';
 

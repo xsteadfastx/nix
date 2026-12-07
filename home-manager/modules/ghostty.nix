@@ -20,22 +20,27 @@ lib.mkIf cfg.desktop {
     enable = true;
     package = pkgs.unstable.ghostty;
     settings = {
-      font-family = "JetBrainsMono Nerd Font";
+      font-family = "CommitMono Nerd Font";
+      # Ligatures are off by default in Commit Mono (only the seamless joins
+      # are on); these two stylistic sets are the coding ligatures:
+      # ss01 = == === != <= >=, ss02 = -> =>. Both keep the monospaced cell
+      # (the .liga glyph is padded with `space`), so nothing shifts.
+      font-feature = [
+        "ss01"
+        "ss02"
+      ];
       # 15pt = 20px here, a whole-pixel em on the ~92 DPI externals (ghostty is
       # grayscale-only).
       font-size = 15;
-      # Medium, not Regular: sharper at 92 DPI (see the fontconfig rule in
-      # gtk/default.nix). Set by name because a style request slips past that
-      # weight rule.
-      font-style = "Medium";
+      # No font-style: Commit Mono ships only Regular and Bold here, so the
+      # Medium this used to request no longer exists (see CLAUDE.md).
       # No freetype-load-flags: ghostty's defaults (hinting, light target) are
       # what we want, and they measured sharper than the unhinted rendering
-      # (0.379 vs 0.359 fully-snapped ink pixels at 20px). The `no-hinting` this
-      # used to set was a Lilex workaround: Lilex builds `->`/`=>` from two
-      # glyphs that FreeType hints separately and misaligns at some sizes
-      # (mishamyrt/Lilex#50). JetBrains Mono draws them as one glyph (its
-      # ligatures come from `calt`, which ghostty enables), so hinting is safe
-      # here.
+      # (0.379 vs 0.359 fully-snapped ink pixels at 20px). Hitting `->`/`=>`
+      # with hinting is safe the way it was for JetBrains: Commit Mono keeps
+      # them monospaced whether or not ligatures are on, and its default joins
+      # (`::`, `||`, `...`) are multi-glyph contextual alternates, not one
+      # glyph with two advances (the Lilex problem, mishamyrt/Lilex#50).
       shell-integration = "fish";
       # ghostty 1.4 reworked copy-on-select (ghostty#12600): the Linux default
       # `primary` fills only the PRIMARY selection, so selecting text no longer

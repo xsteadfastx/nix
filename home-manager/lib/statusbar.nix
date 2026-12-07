@@ -36,8 +36,8 @@ let
   # glyphs in its own module.
   #
   # Every codepoint here was checked against the built font's charset
-  # (fc-query / fontTools cmap) of pkgs/jetbrains-mono-nerd -- the
-  # Font Awesome and Material ranges are there.
+  # (fontTools cmap) of nerd-fonts.commit-mono -- the Font Awesome and
+  # Material ranges are there.
   icons = {
     cpu = glyph "F2DB"; # fa-microchip
     # fa-memory (EFC5) is a DIMM stick; md-memory (F035B), the obvious pick, is a

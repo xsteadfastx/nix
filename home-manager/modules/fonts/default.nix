@@ -8,14 +8,23 @@ let
   cfg = nixosConfig.features;
 in
 lib.mkIf cfg.desktop {
-  # Combine the checked-in fonts with the JetBrains Mono Nerd Font build into
-  # one directory, so there's a single home.file entry (no nested symlink that
-  # the recursive parent can clobber).
+  # Combine the checked-in fonts with the Commit Mono Nerd Font into one
+  # directory, so there's a single home.file entry (no nested symlink that the
+  # recursive parent can clobber).
   home.file.".local/share/fonts" = {
     source = pkgs.runCommand "fonts" { } ''
       mkdir -p $out/NerdFonts
       cp -r ${./fonts}/* $out/
-      ln -s ${pkgs.jetbrains-mono-nerd}/share/fonts/truetype/NerdFonts/JetBrainsMono $out/NerdFonts/JetBrainsMono
+      # Plain "Nerd Font" set, not the `Mono` (single-cell icons) or `Propo`
+      # (proportional) siblings. nerd-fonts ships commit-mono as OTF only, so
+      # there is no patched build in this repo anymore: its default zero is
+      # already slashed (JetBrains needed the fontTools patch in
+      # pkgs/jetbrains-mono-nerd, which stays in the tree unused).
+      # The font collection below used to carry its own CommitMonoNerdFont-*.otf
+      # as well -- same family, same upstream 1.143, older Nerd patch (11249 vs
+      # 11673 codepoints), i.e. two "CommitMono Nerd Font" families in one
+      # directory and an arbitrary winner. Dropped in favour of this pin.
+      ln -s ${pkgs.nerd-fonts.commit-mono}/share/fonts/opentype/NerdFonts/CommitMono $out/NerdFonts/CommitMono
     '';
     # The old config installed this as a real dir of symlinks; replace it.
     force = true;
@@ -30,6 +39,16 @@ lib.mkIf cfg.desktop {
   # only covers the profile's share/fonts, not this dir, so refresh the user
   # cache here after the links are written. Apps already running keep the font
   # they resolved at startup either way (see CLAUDE.md).
+  #
+  # That cache fix is disk-only: a process that was already running when the
+  # symlink moved holds an in-memory FcConfig whose entries point at the *old*
+  # store paths, and it never notices because the dir's mtime never changes --
+  # it happily resolves to a deleted file on every repaint, so the text turns
+  # into tofu while `fc-match` in a fresh shell is fine. Long-lived font users
+  # have to be restarted after a font switch (2026-12-07: wayle, 3 days old,
+  # 222x "file not found" for 'CommitMono Nerd Font Bold'):
+  #   systemctl --user restart wayle   # bar + notifications
+  #   # and any ghostty window still open from before the switch
   #
   # Both fontconfig versions the repo links get their own `-f` run: the cache
   # files in ~/.cache/fontconfig are keyed by fontconfig's cache format version,
