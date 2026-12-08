@@ -153,8 +153,8 @@ lib.mkIf cfg.desktop {
       # is written, `nix flake update` stays a thing you run yourself.
       plugin_settings."dmopp/nixos-updates" = {
         flake_dir = "/home/marv/nix";
-        nixos_configuration = "coltrane";
-        home_configuration = "marv";
+        nixos_configuration = nixosConfig.networking.hostName;
+        home_configuration = config.home.username;
         check_flatpak = false;
         update_command = "nix flake update";
       };
