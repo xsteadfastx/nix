@@ -123,8 +123,12 @@ lib.mkIf cfg.desktop {
       plugins = {
         enabled = [
           "dotnetrob/cat"
-          "rylos/syncthing"
           "davemhammer/tailscale"
+          "dmopp/nixos-updates"
+          "nightwatch75/file-search"
+          "omerfuyar/process-manager"
+          "raycursive/niri-displays"
+          "rylos/syncthing"
         ];
         auto_update = "none";
         source = [
@@ -134,6 +138,16 @@ lib.mkIf cfg.desktop {
             location = "${inputs.noctalia-plugins}";
           }
         ];
+      };
+
+      # Reads this repo's flake.lock without touching it: nothing is built, nothing
+      # is written, `nix flake update` stays a thing you run yourself.
+      plugin_settings."dmopp/nixos-updates" = {
+        flake_dir = "/home/marv/nix";
+        nixos_configuration = "coltrane";
+        home_configuration = "marv";
+        check_flatpak = false;
+        update_command = "nix flake update";
       };
 
       # Noctalia draws its own layer-shell wallpaper by default and, with no
@@ -208,11 +222,14 @@ lib.mkIf cfg.desktop {
         ];
         center = [ "active-window" ];
         end = [
+          "nixos-updates"
+          "process-manager"
           "cat"
           "ram"
           "disk"
           "battery"
           "volume"
+          "niri-displays"
           "syncthing"
           "tailscale"
           "network"
@@ -264,6 +281,17 @@ lib.mkIf cfg.desktop {
         };
         tailscale = {
           type = "davemhammer/tailscale:status";
+        };
+        # Icon only: the output resolution is a click away in the panel.
+        niri-displays = {
+          type = "raycursive/niri-displays:bar";
+          show_resolution = false;
+        };
+        process-manager = {
+          type = "omerfuyar/process-manager:widget";
+        };
+        nixos-updates = {
+          type = "dmopp/nixos-updates:updates";
         };
 
         # App icons per workspace, which is what wayle's niri-workspaces drew.
