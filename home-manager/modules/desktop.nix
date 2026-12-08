@@ -60,47 +60,42 @@ in
     ./ghostty.nix
     ./gtk
     ./niri
-    ./applets.nix
     ./lock.nix
   ];
 
-  # syncthingtray is a tray applet, so it belongs to the desktop, not to the
-  # launcher/bar modules it used to be tacked onto.
-  # Desktop tools that used to live in the sway module: the tray/manager applet,
-  # the output-arrangement GUI and the screenshot chain (grim/slurp -> satty ->
-  # wl-copy, native Wayland end to end).
-  home.packages = lib.mkIf cfg.desktop (
-    [
-      pkgs.libnotify # notify-send, for aerc's mail-received hook
-      pkgs.wdisplays
-      pkgs.grim
-      pkgs.slurp
-      pkgs.satty
-      pkgs.wl-clipboard
-      pkgs.handbrake
-      # pkgs.unstable.makemkv
-      pkgs.unstable.evince
-      pkgs.unstable.gimp
-      pkgs.unstable.libmediainfo
-      pkgs.libreoffice
-      pkgs.unstable.loupe
-      pkgs.unstable.mediaelch
-      pkgs.unstable.mpv
-      pkgs.unstable.mqttx
-      pkgs.unstable.newsflash
-      pkgs.unstable.peek # gif screen recorder
-      pkgs.unstable.rawtherapee
-      pkgs.unstable.remmina
-      pkgs.rustdesk-flutter
-      pkgs.unstable.signal-desktop
-      pkgs.unstable.simple-scan
-      pkgs.unstable.system-config-printer
-      pkgs.unstable.thunar
-      pkgs.unstable.tor-browser
-      pkgs.unstable.xdotool
-    ]
-    ++ lib.optional nixosConfig.services.syncthing.enable pkgs.unstable.syncthingtray
-  );
+  # Desktop tools that used to live in the sway module: the output-arrangement
+  # GUI and the screenshot chain (grim/slurp -> satty -> wl-copy, native Wayland
+  # end to end). The tray applet is gone: noctalia's syncthing plugin is the front
+  # end now, and there is no tray icon left for it to host.
+  home.packages = lib.mkIf cfg.desktop [
+    pkgs.libnotify # notify-send, for aerc's mail-received hook
+    pkgs.wdisplays
+    pkgs.grim
+    pkgs.slurp
+    pkgs.satty
+    pkgs.wl-clipboard
+    pkgs.handbrake
+    # pkgs.unstable.makemkv
+    pkgs.unstable.evince
+    pkgs.unstable.gimp
+    pkgs.unstable.libmediainfo
+    pkgs.libreoffice
+    pkgs.unstable.loupe
+    pkgs.unstable.mediaelch
+    pkgs.unstable.mpv
+    pkgs.unstable.mqttx
+    pkgs.unstable.newsflash
+    pkgs.unstable.peek # gif screen recorder
+    pkgs.unstable.rawtherapee
+    pkgs.unstable.remmina
+    pkgs.rustdesk-flutter
+    pkgs.unstable.signal-desktop
+    pkgs.unstable.simple-scan
+    pkgs.unstable.system-config-printer
+    pkgs.unstable.thunar
+    pkgs.unstable.tor-browser
+    pkgs.unstable.xdotool
+  ];
 
   home.sessionVariables = {
     DEFAULT_BROWSER = "librewolf";
