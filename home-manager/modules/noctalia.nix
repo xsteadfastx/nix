@@ -203,12 +203,12 @@ lib.mkIf cfg.desktop {
         # first. Per-monitor control is `bar.main.monitor."eDP-1" = { ... }`.
         start = [
           "launcher"
-          "cat"
           "taskbar"
           "media"
         ];
         center = [ "active-window" ];
         end = [
+          "cat"
           "ram"
           "disk"
           "battery"
