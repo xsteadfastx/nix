@@ -140,6 +140,15 @@ lib.mkIf cfg.desktop {
         ];
       };
 
+      # Tailscale peers flap constantly (phones going to sleep, DERP reconnects,
+      # exit-node switches), and the plugin turns every on/off transition into a
+      # notification -- at refresh_interval 10 that is a lot of noise. Poll less,
+      # notify never; the panel still lists peers when opened.
+      plugin_settings."davemhammer/tailscale" = {
+        notify_on_peer_change = false;
+        refresh_interval = 30;
+      };
+
       # Reads this repo's flake.lock without touching it: nothing is built, nothing
       # is written, `nix flake update` stays a thing you run yourself.
       plugin_settings."dmopp/nixos-updates" = {
