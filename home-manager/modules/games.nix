@@ -19,10 +19,10 @@ let
 
   # X11 leftover from the i3 days: xss-lock/xset controlled the X11
   # screensaver, which doesn't exist under sway -- calling xset against
-  # XWayland wouldn't touch swayidle's real lock timeout at all, so that half
+  # XWayland wouldn't touch the session's real lock timeout at all, so that half
   # was already dead weight, not just unported. systemd-inhibit alone still
   # does real work (blocks logind's own idle/sleep action).
-  # ponytail: swayidle's timeout isn't suppressed by anything here anymore --
+  # ponytail: swayidle's timeout isn't suppressed by anything here --
   # gamepad input doesn't count as activity, so a controller-only session can
   # still get screen-locked mid-game. The correct fix is a client that holds
   # a Wayland idle-inhibit-unstable-v1 lock for the game's lifetime; wlinhibit

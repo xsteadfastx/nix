@@ -8,8 +8,8 @@ let
   cfg = nixosConfig.features;
 in
 lib.mkIf cfg.desktop {
-  # syncthingtray as a systemd user service (like
-  # swayidle/noctalia), instead of backgrounding it from a session script. Two problems that fixes at once: a plain
+  # syncthingtray as a systemd user service (like swayidle), instead of
+  # backgrounding it from a session script. Two problems that fixes at once: a plain
   # `exec ... &` has no process supervision, so sway-autostart had to pkill
   # leftovers by hand on every sway restart to avoid piling up duplicates --
   # systemd just restarts/replaces the one instance. And Qt apps launched

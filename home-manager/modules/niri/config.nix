@@ -32,8 +32,8 @@ let
   slurp = "${pkgs.slurp}/bin/slurp";
   satty = "${pkgs.satty}/bin/satty";
   wl-copy = "${pkgs.wl-clipboard}/bin/wl-copy";
-  swaylock = "${pkgs.swaylock}/bin/swaylock";
   playerctl = "${pkgs.playerctl}/bin/playerctl";
+  swaylock = "${pkgs.swaylock}/bin/swaylock";
   noctalia = "${pkgs.noctalia}/bin/noctalia";
   gopass = "${pkgs.gopass}/bin/gopass";
   grep = "${pkgs.gnugrep}/bin/grep";

@@ -15,6 +15,7 @@
   config,
   lib,
   nixosConfig,
+  pkgs,
   ...
 }:
 let
@@ -162,7 +163,12 @@ lib.mkIf cfg.desktop {
         setup_wizard_enabled = false;
         # Nothing else in this session registers a polkit agent.
         polkit_agent = true;
-        launcher.show_settings_button = false;
+        launcher = {
+          show_settings_button = false;
+          # Set in the GUI once; without this line the app-owned settings.toml
+          # keeps overriding the config.
+          app_grid = true;
+        };
       };
 
       bar.main = {
@@ -236,4 +242,19 @@ lib.mkIf cfg.desktop {
       };
     };
   };
+
+  # The app's override file, pinned read-only from the store. Every write goes
+  # through resolveAtomicWriteTarget() (config/atomic_file.cpp:48), which follows
+  # the symlink into the store and then fails, so the settings GUI cannot persist
+  # anything and config.toml stays the only source. The failure is a log warning,
+  # not a crash (config_overrides.cpp:2770).
+  #
+  # This is also what removes the stale login boxes: they only ever existed as
+  # overrides in this file.
+  #
+  # config_version has to follow noctalia's migration counter; a lower number just
+  # re-runs a migration it can never write.
+  xdg.stateFile."noctalia/settings.toml".source =
+    (pkgs.formats.toml { }).generate "noctalia-settings.toml"
+      { config_version = 20; };
 }
