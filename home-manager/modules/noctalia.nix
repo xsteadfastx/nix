@@ -13,6 +13,7 @@
 # still exists; nothing calls it.
 {
   config,
+  inputs,
   lib,
   nixosConfig,
   pkgs,
@@ -114,6 +115,27 @@ lib.mkIf cfg.desktop {
       # offline_mode would only have stopped the HTTP call.
       weather.enabled = false;
 
+      # Community plugins, pinned through flake.lock: kind = "path" means the
+      # shell reads them straight from the store instead of cloning a git source,
+      # and auto_update = "none" keeps it from pulling anything in the background.
+      # The built-in catalog is replaced by this list, so the store only shows
+      # what is pinned here.
+      plugins = {
+        enabled = [
+          "dotnetrob/cat"
+          "rylos/syncthing"
+          "davemhammer/tailscale"
+        ];
+        auto_update = "none";
+        source = [
+          {
+            name = "community";
+            kind = "path";
+            location = "${inputs.noctalia-plugins}";
+          }
+        ];
+      };
+
       # Noctalia draws its own layer-shell wallpaper by default and, with no
       # directory configured, falls back to its bundled noctalia-wallpaper.png on
       # every output -- which is what it painted over the niri background. The
@@ -181,6 +203,7 @@ lib.mkIf cfg.desktop {
         # first. Per-monitor control is `bar.main.monitor."eDP-1" = { ... }`.
         start = [
           "launcher"
+          "cat"
           "taskbar"
           "media"
         ];
@@ -191,6 +214,8 @@ lib.mkIf cfg.desktop {
           "disk"
           "battery"
           "volume"
+          "syncthing"
+          "tailscale"
           "network"
           "bluetooth"
           "clock"
@@ -223,6 +248,24 @@ lib.mkIf cfg.desktop {
         clock = {
           color = seg "clock";
           format = "{:%H:%M}";
+        };
+
+        # Plugins draw their entry as `<author>/<plugin>:<entry>`.
+        # syncthing autodetects URL and API key from ~/.config/syncthing/config.xml,
+        # so no secret ends up in the store; tailscale shells out to the CLI.
+        # These are the widget's own settings (cat/plugin.toml declares them under
+        # [[widget.setting]]), not plugin-level ones.
+        cat = {
+          type = "dotnetrob/cat:cat";
+          cat_size = 26;
+          run_threshold = 60;
+          walk_threshold = 15;
+        };
+        syncthing = {
+          type = "rylos/syncthing:bar";
+        };
+        tailscale = {
+          type = "davemhammer/tailscale:status";
         };
 
         # App icons per workspace, which is what wayle's niri-workspaces drew.

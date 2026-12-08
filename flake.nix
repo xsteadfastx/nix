@@ -32,6 +32,8 @@
     nixos-anywhere.url = "github:nix-community/nixos-anywhere";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+    noctalia-plugins.flake = false;
+    noctalia-plugins.url = "github:noctalia-dev/community-plugins";
     nixpak.url = "github:nixpak/nixpak";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
