@@ -6,7 +6,7 @@
 }:
 let
   # Clock and battery percentage only; cpu/ram/disk belong to the desktop bar
-  # (home-manager/modules/wayle.nix). The clock glyph comes from
+  # (home-manager/modules/noctalia.nix). The clock glyph comes from
   # home-manager/lib/statusbar.nix.
   statusbar = import ../../lib/statusbar.nix { inherit lib; };
   ctp = import ../../../lib/palette.nix {
@@ -31,11 +31,12 @@ let
   # value has to ride along as a raw escape sequence.
   sgr = colour: "38;2;" + lib.concatMapStringsSep ";" toString (ctp.rgb colour);
 
-  # Charge left, with the icon for its level -- the same five wayle's battery
-  # module steps through, and the same buckets (cap / (100 / 5)), clamped at the
+  # Charge left, with the icon for its level -- the same five the desktop bar's
+  # battery widget steps through, and the same buckets (cap / (100 / 5)), clamped at the
   # last one. Uncoloured unless it is a warning (yellow <=20, red <=10): a colour
   # that does not depend on the value marks nothing. No charging/plugged state:
-  # wayle draws that, and this is only a hint for when the terminal covers it.
+  # the desktop bar draws that, and this is only a hint for when the terminal
+  # covers it.
   battery = pkgs.writeShellApplication {
     name = "zellij-battery";
     text = ''
@@ -176,7 +177,7 @@ in
 
                         format_left   "{mode}#[fg=$base,bg=$mauve,bold] {session} #[fg=$text,bg=$surface1]{tabs}"
                         format_center ""
-                        // battery then clock, the order wayle ends with.
+                        // battery then clock, the order the desktop bar ends with.
                         format_right  "{command_battery}#[fg=$base,bg=$surface1]│{datetime}"
                         format_space  "#[bg=$surface1]"
 

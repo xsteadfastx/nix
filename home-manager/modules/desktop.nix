@@ -62,7 +62,6 @@ in
     ./niri
     ./applets.nix
     ./lock.nix
-    ./fuzzel.nix
   ];
 
   # syncthingtray is a tray applet, so it belongs to the desktop, not to the

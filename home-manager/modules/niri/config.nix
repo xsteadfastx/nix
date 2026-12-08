@@ -24,10 +24,9 @@ let
 
   ghostty = "${pkgs.unstable.ghostty}/bin/ghostty";
   fish = "${pkgs.unstable.fish}/bin/fish";
-  fuzzel = "${pkgs.unstable.fuzzel}/bin/fuzzel";
+
   niri = "${pkgs.niri}/bin/niri";
   wpctl = "${pkgs.wireplumber}/bin/wpctl";
-  brightnessctl = "${pkgs.brightnessctl}/bin/brightnessctl";
   xargs = "${pkgs.findutils}/bin/xargs";
   grim = "${pkgs.grim}/bin/grim";
   slurp = "${pkgs.slurp}/bin/slurp";
@@ -35,13 +34,15 @@ let
   wl-copy = "${pkgs.wl-clipboard}/bin/wl-copy";
   swaylock = "${pkgs.swaylock}/bin/swaylock";
   playerctl = "${pkgs.playerctl}/bin/playerctl";
-  wayle = "${pkgs.wayle}/bin/wayle";
+  noctalia = "${pkgs.noctalia}/bin/noctalia";
   gopass = "${pkgs.gopass}/bin/gopass";
   grep = "${pkgs.gnugrep}/bin/grep";
 
   ctp = import ../../../lib/palette.nix { inherit lib catppuccin; };
 
-  # OSD is wayle's (it watches audio/backlight), so no bindings for it here.
+  # OSD, notifications and lock screen are noctalia's (it watches the audio and
+  # backlight services), so the keys below go through it rather than calling
+  # wpctl/brightnessctl -- that is what puts the OSD on screen.
 
   # sway's two screenshot binds: a quick region grab to the clipboard, and the
   # same grab opened in satty to annotate first (Enter copies, Escape discards).
@@ -51,9 +52,12 @@ let
 
   # gopass, all three grouped under Mod+P: password, OTP, and any key of the
   # entry (that is where the username lives; the store has no fixed key name).
-  gopassPick = "${gopass} ls --flat | ${fuzzel} --dmenu --prompt 'gopass> ' | ${xargs} --no-run-if-empty ${gopass} show -c";
-  gopassOtp = "${gopass} ls --flat | ${fuzzel} --dmenu --prompt 'otp> ' | ${xargs} --no-run-if-empty ${gopass} otp -c";
-  gopassField = "e=$(${gopass} ls --flat | ${fuzzel} --dmenu --prompt 'entry> '); [ -n \"$e\" ] || exit 1; f=$(${gopass} show \"$e\" | ${grep} -oE '^[a-zA-Z0-9_.-]+:' | ${fuzzel} --dmenu --prompt 'copy> '); [ -n \"$f\" ] || exit 1; ${gopass} show -c \"$e\" \"\${f%:}\"";
+  # `noctalia dmenu` replaces fuzzel's --dmenu here: same stdin/stdout contract
+  # (prints the picked line, exits 1 on cancel, so xargs -r still fires nothing).
+  # Fuzzel stays the window switcher -- see default.nix.
+  gopassPick = "${gopass} ls --flat | ${noctalia} dmenu -p 'gopass> ' | ${xargs} --no-run-if-empty ${gopass} show -c";
+  gopassOtp = "${gopass} ls --flat | ${noctalia} dmenu -p 'otp> ' | ${xargs} --no-run-if-empty ${gopass} otp -c";
+  gopassField = "e=$(${gopass} ls --flat | ${noctalia} dmenu -p 'entry> '); [ -n \"$e\" ] || exit 1; f=$(${gopass} show \"$e\" | ${grep} -oE '^[a-zA-Z0-9_.-]+:' | ${noctalia} dmenu -p 'copy> '); [ -n \"$f\" ] || exit 1; ${gopass} show -c \"$e\" \"\${f%:}\"";
 
 in
 ''
@@ -324,10 +328,13 @@ in
       // would attach from a shell carrying no session env).
       Mod+Return repeat=false { spawn ${q ghostty} "-e" ${q fish}; }
 
-      // sway: `--release $mod+d wofi --show drun,run` (now fuzzel, see
-      // ../fuzzel.nix for the $PATH list and app2unit). niri has no release
-      // trigger; repeat=false is the equivalent guard.
-      Mod+D repeat=false { spawn ${q fuzzel}; }
+      // sway: `--release $mod+d wofi --show drun,run` (now noctalia's launcher).
+      // niri has no release trigger; repeat=false is the equivalent guard.
+      Mod+D repeat=false { spawn ${q noctalia} "msg" "panel-toggle" "launcher"; }
+
+      // Control center (network/bluetooth/audio/power), which is where those
+      // dropdowns live now.
+      Mod+S repeat=false { spawn ${q noctalia} "msg" "panel-toggle" "control-center"; }
 
       // sway's window switcher (rofi's `window` mode), same key.
       Mod+Tab repeat=false { spawn ${q windowSwitch}; }
@@ -338,7 +345,7 @@ in
       Mod+Ctrl+P repeat=false { spawn-sh ${q gopassField}; }
 
       // Bar visibility on every monitor.
-      Mod+B repeat=false { spawn ${q wayle} "panel" "toggle"; }
+      Mod+B repeat=false { spawn ${q noctalia} "msg" "bar-toggle"; }
 
       // ── focus and movement ───────────────────────────────────────────────────
       // sway's `focus left|down|up|right` and `move left|down|up|right`.
@@ -398,19 +405,18 @@ in
       Mod+Print { spawn-sh ${q clipShot}; }
       Mod+Shift+Print { spawn-sh ${q sattyShot}; }
 
-      // wayle has no "open the dropdown" command, so this is DND.
-      Mod+N { spawn ${q wayle} "notify" "dnd"; }
+      // DND toggle, as before -- noctalia has no "open the dropdown" command.
+      Mod+N { spawn ${q noctalia} "msg" "notification-dnd-toggle"; }
 
       // ── OSD keys ─────────────────────────────────────────────────────────────
       // niri's default bindings only exist in the config file it writes on first
       // start; a `binds` block here replaces them wholesale, so without these
-      // the keys are dead. wayle's OSD watches the audio/backlight services, so
-      // no notify-send: just change the value.
-      XF86MonBrightnessUp allow-when-locked=true { spawn ${q brightnessctl} "set" "5%+"; }
-      XF86MonBrightnessDown allow-when-locked=true { spawn ${q brightnessctl} "set" "5%-"; }
-      XF86AudioRaiseVolume allow-when-locked=true { spawn ${q wpctl} "set-volume" "@DEFAULT_AUDIO_SINK@" "5%+" "--limit" "1.0"; }
-      XF86AudioLowerVolume allow-when-locked=true { spawn ${q wpctl} "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
-      XF86AudioMute allow-when-locked=true { spawn ${q wpctl} "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+      // the keys are dead. noctalia applies the step and draws the OSD itself.
+      XF86MonBrightnessUp allow-when-locked=true { spawn ${q noctalia} "msg" "brightness-up"; }
+      XF86MonBrightnessDown allow-when-locked=true { spawn ${q noctalia} "msg" "brightness-down"; }
+      XF86AudioRaiseVolume allow-when-locked=true { spawn ${q noctalia} "msg" "volume-up"; }
+      XF86AudioLowerVolume allow-when-locked=true { spawn ${q noctalia} "msg" "volume-down"; }
+      XF86AudioMute allow-when-locked=true { spawn ${q noctalia} "msg" "volume-mute"; }
   }
 
   // Dropped from sway's config, no niri equivalent:

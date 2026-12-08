@@ -11,7 +11,7 @@
     ./meshcore.nix
     ./neovim
     ./secrets.nix
-    ./wayle.nix
+    ./noctalia.nix
     ./wobcom.nix
     ./desktop.nix
   ];

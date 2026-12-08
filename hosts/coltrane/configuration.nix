@@ -25,10 +25,6 @@
   '';
 
   home-manager.users.marv = {
-    # The bar goes on the laptop panel; wayle has no primary-output concept, so
-    # the connector is named here, per host.
-    wayleBarMonitor = "eDP-1";
-
     imports = [
       ./nix-tokens.nix
       ../../home-manager/marv.nix
@@ -399,7 +395,7 @@
 
     pcscd.enable = true;
 
-    # wayle's battery module reads UPower; without it the label is "N/A".
+    # The battery widget reads UPower; without it the label is "N/A".
     upower.enable = true;
 
     tailscale = {

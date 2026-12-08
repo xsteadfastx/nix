@@ -1,0 +1,206 @@
+# Noctalia: bar, notification daemon, OSD and launcher in one process. Replaces
+# wayle (git history has the bar it drew).
+#
+# Nix only, no hand-written TOML: `settings` is rendered to
+# ~/.config/noctalia/config.toml from the store, and checkConfig runs
+# `noctalia config validate` inside the build, so a bad key fails the build
+# instead of the login.
+#
+# ponytail: 5.6 has no switch to turn the settings GUI off, so all four entry
+# points are closed instead -- no settings widget in the lanes, no launcher
+# footer button, no setup wizard, and middle click unbound bar-wide (it opens
+# the clicked widget's settings page by default). `noctalia msg settings-toggle`
+# still exists; nothing calls it.
+{
+  config,
+  lib,
+  nixosConfig,
+  ...
+}:
+let
+  cfg = nixosConfig.features;
+
+  ctp = import ../../lib/palette.nix {
+    inherit lib;
+    inherit (config) catppuccin;
+  };
+  statusbar = import ../lib/statusbar.nix { inherit lib; };
+  h = ctp.hex;
+  # Same table as the zellij bar: cpu peach, memory sky, disk green, battery
+  # pink, clock overlay1.
+  seg = name: h statusbar.segments.${name}.color;
+in
+lib.mkIf cfg.desktop {
+  programs.noctalia = {
+    enable = true;
+
+    # A unit, not niri's spawn-at-startup: niri-session starts
+    # graphical-session.target, which is what this is WantedBy.
+    systemd.enable = true;
+
+    # The 16 roles noctalia requires (src/theme/fixed_palette.h:116), filled
+    # from the same Catppuccin table everything else uses. No `light` block: it
+    # then uses these colours for both modes, and this desktop has no light
+    # theme.
+    #
+    # The `terminal` block is not optional in practice, whatever the docs say:
+    # parsePaletteFile() (theme/fixed_palette_json.cpp:197) rejects a palette
+    # whose mode has no `terminal` object, and the shell then falls back to the
+    # built-in palette with a "custom palette ... not found or invalid" warning.
+    # Catppuccin's own terminal mapping, so a template using these looks right.
+    customPalettes.Catppuccin = {
+      version = 2;
+      base = "Catppuccin";
+      dark = {
+        primary = h "mauve";
+        on_primary = h "base";
+        secondary = h "blue";
+        on_secondary = h "base";
+        tertiary = h "teal";
+        on_tertiary = h "base";
+        error = h "red";
+        on_error = h "base";
+        surface = h "base";
+        on_surface = h "text";
+        on_surface_variant = h "subtext0";
+        surface_container = h "surface0";
+        outline_variant = h "surface1";
+        shadow = h "crust";
+        hover = h "surface1";
+        on_hover = h "text";
+
+        terminal = {
+          background = h "base";
+          foreground = h "text";
+          cursor = h "rosewater";
+          cursor_text = h "base";
+          selection_bg = h "surface2";
+          selection_fg = h "text";
+          normal = {
+            black = h "surface1";
+            red = h "red";
+            green = h "green";
+            yellow = h "yellow";
+            blue = h "blue";
+            magenta = h "pink";
+            cyan = h "teal";
+            white = h "subtext1";
+          };
+          bright = {
+            black = h "surface2";
+            red = h "red";
+            green = h "green";
+            yellow = h "yellow";
+            blue = h "blue";
+            magenta = h "pink";
+            cyan = h "teal";
+            white = h "subtext0";
+          };
+        };
+      };
+    };
+
+    settings = {
+      theme = {
+        mode = "dark";
+        source = "custom";
+        custom_palette = "Catppuccin";
+      };
+
+      # Removes weather entirely, not just its requests: the control center
+      # drops the tab and its shortcut, and the home tab hides the weather row
+      # (control_center_panel.cpp reads cfg.weather.enabled for availability).
+      # offline_mode would only have stopped the HTTP call.
+      weather.enabled = false;
+
+      # Noctalia draws its own layer-shell wallpaper by default and, with no
+      # directory configured, falls back to its bundled noctalia-wallpaper.png on
+      # every output -- which is what it painted over the niri background. The
+      # wallpaper here is niri's `layout background-color`; noctalia leaves it
+      # alone.
+      wallpaper.enabled = false;
+
+      shell = {
+        # Nothing here talks to the network: no weather, no wallpaper-derived
+        # palettes, no community plugin metrics.
+        offline_mode = true;
+        telemetry_enabled = false;
+        show_location = false;
+        setup_wizard_enabled = false;
+        # Nothing else in this session registers a polkit agent.
+        polkit_agent = true;
+        launcher.show_settings_button = false;
+      };
+
+      bar.main = {
+        position = "top";
+        thickness = 30;
+        # Edge to edge. The default inset is `margin_ends = 100`, which left a
+        # gap at both ends that showed niri's background through the bar.
+        margin_ends = 0;
+        # Wayle drew on eDP-1 only; this is the default of one bar per output
+        # first. Per-monitor control is `bar.main.monitor."eDP-1" = { ... }`.
+        start = [
+          "launcher"
+          "taskbar"
+          "media"
+        ];
+        center = [ "active-window" ];
+        end = [
+          "cpu"
+          "ram"
+          "disk"
+          "battery"
+          "volume"
+          "network"
+          "bluetooth"
+          "clock"
+          "notifications"
+          "tray"
+        ];
+        # Overrides the built-in middle click for every widget on this bar.
+        actions.middle = "none";
+      };
+
+      # No noctalia widgets for cpu/memory/disk: one sysmon instance each takes
+      # the colours the old bar had.
+      widget = {
+        cpu = {
+          type = "sysmon";
+          stat = "cpu_usage";
+          color = seg "cpu";
+        };
+        ram = {
+          type = "sysmon";
+          stat = "ram_pct";
+          color = seg "memory";
+        };
+        disk = {
+          type = "sysmon";
+          stat = "disk_used_pct";
+          color = seg "disk";
+        };
+        battery.color = seg "battery";
+        clock = {
+          color = seg "clock";
+          format = "{:%H:%M}";
+        };
+
+        # App icons per workspace, which is what wayle's niri-workspaces drew.
+        # The `workspaces` widget only ever shows index/name -- this is the same
+        # data with the window icons, grouped into one capsule per workspace.
+        # ponytail: no stretch; item width is content. `taskbar_max_width`
+        # (8192 default) is the only width knob, `[widget.*] spacer` with
+        # expand = true is how lanes get spread out.
+        taskbar = {
+          type = "taskbar";
+          group_by_workspace = true;
+          workspace_group_content = "icons";
+          group_single_icon_per_app = true;
+          hide_empty_workspaces = true;
+          show_workspace_label = false;
+        };
+      };
+    };
+  };
+}

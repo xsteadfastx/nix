@@ -54,7 +54,7 @@ in
 
       hooks = {
         # New mail is announced through the session's notification daemon
-        # (wayle) rather than the terminal bell alone: notify-send comes from
+        # (noctalia) rather than the terminal bell alone: notify-send comes from
         # libnotify in ../desktop.nix and reaches it over DBUS_SESSION_BUS_ADDRESS,
         # so this works from any zellij tab, focused or not.
         # Caveats from aerc-config(5): fires only for the folder aerc has

@@ -8,11 +8,10 @@
 let
   cfg = nixosConfig.features;
 
-  # fuzzel window switcher: `--dmenu` over `niri msg --json windows`, the same
-  # shape as the sway version this replaced --
-  # titles to pick from, then the id of the first window with that title.
-  # Covers both native Wayland and XWayland (satellite) windows, since niri
-  # reports them in the same list.
+  # Window switcher: `noctalia dmenu` over `niri msg --json windows`, the same
+  # shape as the sway version this replaced -- titles to pick from, then the id of the
+  # first window with that title. Covers both native Wayland and XWayland
+  # (satellite) windows, since niri reports them in the same list.
   #
   # ponytail: title -> id is a first-match lookup, so two windows sharing an
   # exact title focus the first; switch to an index-prefixed list if that bites.
@@ -20,12 +19,12 @@ let
     set -eu
     niri=${pkgs.niri}/bin/niri
     jq=${pkgs.jq}/bin/jq
-    fuzzel=${pkgs.unstable.fuzzel}/bin/fuzzel
+    noctalia=${pkgs.noctalia}/bin/noctalia
 
     windows="$($niri msg --json windows)"
     sel="$(printf '%s' "$windows" | $jq -r '
       .[] | select((.title // "") != "" and (.app_id // "") != "") | .title
-    ' | $fuzzel --dmenu --prompt "windows> ")"
+    ' | $noctalia dmenu -p "windows> ")" || exit 0
     [ -n "$sel" ] || exit 0
     id="$(printf '%s' "$windows" | $jq -r --arg n "$sel" '
       [.[] | select((.title // "") == $n) | .id][0] // empty
@@ -79,7 +78,7 @@ lib.mkIf cfg.desktop {
 
   # Starting `niri` instead of `niri-session` is the trap: the compositor comes up
   # but the systemd user manager never learns WAYLAND_DISPLAY/NIRI_SOCKET and
-  # graphical-session.target never starts, so swayidle/wayle end up in
+  # graphical-session.target never starts, so swayidle/noctalia end up in
   # start-limit-hit. ~/.local/bin sits *before* /run/current-system/sw/bin in this
   # login shell's PATH, so this wrapper catches the plain name: no arguments ->
   # the session wrapper, anything else (`niri msg …`, `--session`) -> the real

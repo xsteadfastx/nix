@@ -45,15 +45,15 @@ lib.mkIf cfg.desktop {
   # store paths, and it never notices because the dir's mtime never changes --
   # it happily resolves to a deleted file on every repaint, so the text turns
   # into tofu while `fc-match` in a fresh shell is fine. Long-lived font users
-  # have to be restarted after a font switch (2026-12-07: wayle, 3 days old,
-  # 222x "file not found" for 'CommitMono Nerd Font Bold'):
-  #   systemctl --user restart wayle   # bar + notifications
+  # have to be restarted after a font switch (2026-12-07: one had been up for 3
+  # days and logged 222x "file not found" for 'CommitMono Nerd Font Bold'):
+  #   systemctl --user restart noctalia   # bar + notifications
   #   # and any ghostty window still open from before the switch
   #
   # Both fontconfig versions the repo links get their own `-f` run: the cache
   # files in ~/.cache/fontconfig are keyed by fontconfig's cache format version,
   # so 2.17.1 (stable) refreshing its view left the 2.18.3 one (unstable: ghostty,
-  # wayle) still pointing at dead paths.
+  # noctalia) still pointing at dead paths.
   home.activation.fontsFcCache = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${pkgs.fontconfig}/bin/fc-cache -f
     run ${pkgs.unstable.fontconfig}/bin/fc-cache -f

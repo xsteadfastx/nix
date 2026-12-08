@@ -1,11 +1,11 @@
 # The one description of the desktop bar's metrics.
 #
-# wayle draws cpu, memory, disk, battery and clock from here -- glyph, colour,
-# battery icons -- see home-manager/modules/wayle.nix. zellij's bar borrows only
-# the clock glyph (home-manager/modules/zellij/default.nix).
+# noctalia's bar draws cpu, memory, disk, battery and clock from here -- colour
+# and the segment names -- see home-manager/modules/noctalia.nix. zellij's bar
+# borrows only the clock glyph (home-manager/modules/zellij/default.nix).
 #
-# `color` is a Catppuccin colour name (lib/palette.nix); wayle resolves it as
-# `@<name>` from the port's @define-color file.
+# `color` is a Catppuccin colour name (lib/palette.nix), resolved to hex by the
+# consumer.
 { lib }:
 let
   # Glyph codepoints are written as hex strings: nixfmt (1.5.0) rewrites a
