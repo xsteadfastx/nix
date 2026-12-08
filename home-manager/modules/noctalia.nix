@@ -209,7 +209,6 @@ lib.mkIf cfg.desktop {
         ];
         center = [ "active-window" ];
         end = [
-          "cpu"
           "ram"
           "disk"
           "battery"
@@ -229,11 +228,6 @@ lib.mkIf cfg.desktop {
       # No noctalia widgets for cpu/memory/disk: one sysmon instance each takes
       # the colours the old bar had.
       widget = {
-        cpu = {
-          type = "sysmon";
-          stat = "cpu_usage";
-          color = seg "cpu";
-        };
         ram = {
           type = "sysmon";
           stat = "ram_pct";
@@ -255,11 +249,15 @@ lib.mkIf cfg.desktop {
         # so no secret ends up in the store; tailscale shells out to the CLI.
         # These are the widget's own settings (cat/plugin.toml declares them under
         # [[widget.setting]]), not plugin-level ones.
+        # Carries the CPU readout now that the sysmon widget is gone: the number is
+        # what the pace is derived from, and the thresholds are lowered so the
+        # gait actually reacts on an idle desktop instead of just sitting there.
         cat = {
           type = "dotnetrob/cat:cat";
-          cat_size = 26;
-          run_threshold = 60;
-          walk_threshold = 15;
+          cat_size = 28;
+          show_cpu_percent = true;
+          run_threshold = 40;
+          walk_threshold = 5;
         };
         syncthing = {
           type = "rylos/syncthing:bar";
@@ -285,6 +283,12 @@ lib.mkIf cfg.desktop {
       };
     };
   };
+
+  # The tailscale plugin shells out to `tailscale` (system PATH) and `jq`, which
+  # nothing else provides: the shell runs as a systemd user unit, so it only sees
+  # the profile and system PATHs, not a login shell's. gio is the plugin's optional
+  # GUI opener; xdg-open is on the system PATH as its fallback.
+  home.packages = [ pkgs.jq ];
 
   # The app's override file, pinned read-only from the store. Every write goes
   # through resolveAtomicWriteTarget() (config/atomic_file.cpp:48), which follows
