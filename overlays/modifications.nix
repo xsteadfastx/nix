@@ -115,6 +115,31 @@ in
     ) prev.epkowa.plugins;
   };
 
+  # gopass copies through wl-copy on Wayland but never passes a MIME type, so
+  # wl-clipboard guesses it from the bytes. Measured: a 24-character ASCII
+  # password was offered as application/x-lx-executable, and browsers (which
+  # ask for text/plain) pasted nothing while the terminal still did -- which
+  # read as a browser-only, intermittent break. Pass the type explicitly.
+  #
+  # Patch point lives in the unpacked dependency, so it has to happen in
+  # postConfigure (buildGoModule's configurePhase drops $goModules into ./vendor
+  # right before that hook); the grep fails the build if upstream moves it
+  # instead of silently dropping the patch. gopass' secret-copy path appends its
+  # own --type (x-kde-passwordManagerHint/secret, for Klipper) and is not used by
+  # `gopass show -c`, so nothing here passes two types.
+  gopass = prev.gopass.overrideAttrs (o: {
+    postConfigure = (o.postConfigure or "") + ''
+      f=vendor/github.com/gopasspw/clipboard/clipboard_unix.go
+      grep -qF 'wlcopyArgs  = []string{wlcopy}' "$f" || {
+        echo "overlay: gopass clipboard patch point moved, re-check $f" >&2
+        exit 1
+      }
+      substituteInPlace "$f" \
+        --replace-fail 'wlcopyArgs  = []string{wlcopy}' \
+        'wlcopyArgs  = []string{wlcopy, "--type", "text/plain"}'
+    '';
+  });
+
   attic = inputs.attic.packages.${system}.attic;
 
   # Notification popups on the active output instead of the first monitor
