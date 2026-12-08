@@ -134,6 +134,23 @@ lib.mkIf cfg.desktop {
         };
       };
 
+      # Night light follows the sun, and the sun needs a position. Fixed
+      # coordinates keep it offline: `auto_locate` would ask
+      # api.noctalia.dev/geolocate, and `address` would be geocoded by that same
+      # host. The ramp is an hour of wall clock (gamma_service.cpp:24), so a
+      # city-level position is plenty of accuracy.
+      location = {
+        auto_locate = false;
+        latitude = 52.4227;
+        longitude = 10.7865;
+      };
+
+      nightlight = {
+        enabled = true;
+        temperature_day = 6500;
+        temperature_night = 4000;
+      };
+
       shell = {
         # Off because calendar sync is network traffic: `offline_mode` blocks all
         # of it, calendar included. Weather stays gone (weather.enabled above),
