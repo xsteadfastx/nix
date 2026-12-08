@@ -219,17 +219,15 @@ lib.mkIf cfg.desktop {
       bar.main = {
         position = "top";
         thickness = 30;
-        # Edge to edge. The default inset is `margin_ends = 100`, which left a
-        # gap at both ends that showed niri's background through the bar.
         margin_ends = 0;
-        # Wayle drew on eDP-1 only; this is the default of one bar per output
-        # first. Per-monitor control is `bar.main.monitor."eDP-1" = { ... }`.
         start = [
           "launcher"
           "taskbar"
+        ];
+        center = [
+          "active_window"
           "media"
         ];
-        center = [ "active-window" ];
         end = [
           "nixos-updates"
           "process-manager"
