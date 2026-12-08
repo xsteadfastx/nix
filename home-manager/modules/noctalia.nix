@@ -120,10 +120,26 @@ lib.mkIf cfg.desktop {
       # alone.
       wallpaper.enabled = false;
 
+      # Google Calendar. The account is declarative, the authorization is not:
+      # the OAuth consent runs once through `noctalia msg settings-open calendar`
+      # -> Accounts -> Add Account -> Google, and the refresh token ends up in
+      # Secret Service, never in the store or this repo. After that the GUI copy
+      # of this table can be dropped from settings.toml again -- the token is
+      # keyed by account id alone (calendar_credential_store.cpp:305).
+      calendar = {
+        enabled = true;
+        account.google = {
+          type = "google";
+          name = "Google Calendar";
+        };
+      };
+
       shell = {
-        # Nothing here talks to the network: no weather, no wallpaper-derived
-        # palettes, no community plugin metrics.
-        offline_mode = true;
+        # Off because calendar sync is network traffic: `offline_mode` blocks all
+        # of it, calendar included. Weather stays gone (weather.enabled above),
+        # telemetry and location stay off; what this re-enables is only the rest
+        # of the HTTP paths (community palettes/templates, album art).
+        offline_mode = false;
         telemetry_enabled = false;
         show_location = false;
         setup_wizard_enabled = false;
