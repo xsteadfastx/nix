@@ -150,11 +150,17 @@ lib.mkIf cfg.desktop {
       };
 
       # Reads this repo's flake.lock without touching it: nothing is built, nothing
-      # is written, `nix flake update` stays a thing you run yourself.
+      # is written, `nix flake update` stays a thing you run yourself. The node name is
+      # networking.hostName, so no host name of its own.
+      #
+      # home_configuration stays unset on purpose: the plugin reads it as a standalone
+      # `homeConfigurations.<name>.config`, which this flake does not expose -- home
+      # manager runs as a NixOS module here, and the NixOS evaluation already covers its
+      # home.packages (scripts/check.sh:167). Setting it only produces an evaluation
+      # error in the panel.
       plugin_settings."dmopp/nixos-updates" = {
         flake_dir = "/home/marv/nix";
         nixos_configuration = nixosConfig.networking.hostName;
-        home_configuration = config.home.username;
         check_flatpak = false;
         update_command = "nix flake update";
       };
