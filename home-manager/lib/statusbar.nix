@@ -36,7 +36,7 @@ let
   # glyphs in its own module.
   #
   # Every codepoint here was checked against the built font's charset
-  # (fontTools cmap) of nerd-fonts.commit-mono -- the Font Awesome and
+  # (fontTools cmap) of nerd-fonts.fira-code -- the Font Awesome and
   # Material ranges are there.
   icons = {
     cpu = glyph "F2DB"; # fa-microchip

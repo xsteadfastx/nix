@@ -14,9 +14,9 @@ pkgs: {
   meshtui2 = pkgs.python3Packages.callPackage ./meshtui2/package.nix { };
   meshy = pkgs.callPackage ./meshy/package.nix { };
   lilium-voyager = pkgs.callPackage ./lilium-voyager.nix { };
-  # Kept although nothing references it since the Commit Mono switch
-  # (2026-12-07): it is our build (slashed zero baked in), not a plain
-  # nixpkgs pull, so it stays available for a switch back.
+  # Kept although nothing references it since the switch to nixpkgs' nerd-fonts:
+  # it is our build (slashed zero baked in), not a plain nixpkgs pull, so it
+  # stays available for a switch back.
   jetbrains-mono-nerd = pkgs.callPackage ./jetbrains-mono-nerd/package.nix { };
   imagingedge4linux = pkgs.callPackage ./imagingedge4linux/package.nix { };
   importsony = pkgs.callPackage ./importsony/package.nix { };

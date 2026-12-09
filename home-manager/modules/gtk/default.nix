@@ -138,9 +138,9 @@ lib.mkIf cfg.desktop {
     };
 
     # 11pt = 14.67px at 96 dpi on the ~92 DPI externals (ghostty runs 15pt =
-    # 20px). Commit Mono has no Medium, so this is plain Regular.
+    # 20px). Fira Code ships Light through Bold; this is Regular.
     font = {
-      name = "CommitMono Nerd Font";
+      name = "FiraCode Nerd Font";
       size = 11;
     };
 
@@ -245,13 +245,13 @@ lib.mkIf cfg.desktop {
           <alias binding="same">
             <family>sans-serif</family>
             <prefer>
-              <family>CommitMono Nerd Font</family>
+              <family>FiraCode Nerd Font</family>
             </prefer>
           </alias>
           <alias binding="same">
             <family>monospace</family>
             <prefer>
-              <family>CommitMono Nerd Font</family>
+              <family>FiraCode Nerd Font</family>
             </prefer>
           </alias>
           <!-- niri's own UI (hotkey overlay, screenshot UI) asks fontconfig for
@@ -260,7 +260,7 @@ lib.mkIf cfg.desktop {
           <alias binding="same">
             <family>mono</family>
             <prefer>
-              <family>CommitMono Nerd Font</family>
+              <family>FiraCode Nerd Font</family>
             </prefer>
           </alias>
           <!-- Flutter apps (FluffyChat) hardcode Material's default family,
@@ -270,7 +270,7 @@ lib.mkIf cfg.desktop {
           <alias binding="same">
             <family>Roboto</family>
             <prefer>
-              <family>CommitMono Nerd Font</family>
+              <family>FiraCode Nerd Font</family>
             </prefer>
           </alias>
         </fontconfig>

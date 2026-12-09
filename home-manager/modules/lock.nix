@@ -67,7 +67,7 @@ lib.mkIf cfg.desktop {
     settings = {
       daemonize = true;
       show-failed-attempts = true;
-      font = "CommitMono Nerd Font";
+      font = "FiraCode Nerd Font";
       indicator-idle-visible = true;
       indicator-radius = 100;
       indicator-thickness = 20;

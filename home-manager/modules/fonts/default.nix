@@ -8,23 +8,18 @@ let
   cfg = nixosConfig.features;
 in
 lib.mkIf cfg.desktop {
-  # Combine the checked-in fonts with the Commit Mono Nerd Font into one
-  # directory, so there's a single home.file entry (no nested symlink that the
-  # recursive parent can clobber).
+  # Combine the checked-in fonts with Fira Code Nerd Font into one directory, so
+  # there's a single home.file entry (no nested symlink that the recursive
+  # parent can clobber).
   home.file.".local/share/fonts" = {
     source = pkgs.runCommand "fonts" { } ''
       mkdir -p $out/NerdFonts
       cp -r ${./fonts}/* $out/
       # Plain "Nerd Font" set, not the `Mono` (single-cell icons) or `Propo`
-      # (proportional) siblings. nerd-fonts ships commit-mono as OTF only, so
-      # there is no patched build in this repo anymore: its default zero is
-      # already slashed (JetBrains needed the fontTools patch in
-      # pkgs/jetbrains-mono-nerd, which stays in the tree unused).
-      # The font collection below used to carry its own CommitMonoNerdFont-*.otf
-      # as well -- same family, same upstream 1.143, older Nerd patch (11249 vs
-      # 11673 codepoints), i.e. two "CommitMono Nerd Font" families in one
-      # directory and an arbitrary winner. Dropped in favour of this pin.
-      ln -s ${pkgs.nerd-fonts.commit-mono}/share/fonts/opentype/NerdFonts/CommitMono $out/NerdFonts/CommitMono
+      # (proportional) siblings: the wide icons stay legible beside status-bar
+      # text. One directory per family -- two builds of the same family in here
+      # once left fontconfig picking one arbitrarily.
+      ln -s ${pkgs.nerd-fonts.fira-code}/share/fonts/truetype/NerdFonts/FiraCode $out/NerdFonts/FiraCode
     '';
     # The old config installed this as a real dir of symlinks; replace it.
     force = true;

@@ -20,27 +20,17 @@ lib.mkIf cfg.desktop {
     enable = true;
     package = pkgs.unstable.ghostty;
     settings = {
-      font-family = "CommitMono Nerd Font";
-      # Ligatures are off by default in Commit Mono (only the seamless joins
-      # are on); these two stylistic sets are the coding ligatures:
-      # ss01 = == === != <= >=, ss02 = -> =>. Both keep the monospaced cell
-      # (the .liga glyph is padded with `space`), so nothing shifts.
-      font-feature = [
-        "ss01"
-        "ss02"
-      ];
+      font-family = "FiraCode Nerd Font";
+      # No font-feature: Fira Code's ligatures (== != -> => <= >= :: ||) come from
+      # `calt`, on by default, and keep the cell count. No font-style: Light,
+      # Regular, Medium, SemiBold, Bold and Retina are all installed, so switch
+      # this if Regular reads too thin.
       # 15pt = 20px here, a whole-pixel em on the ~92 DPI externals (ghostty is
       # grayscale-only).
-      font-size = 15;
-      # No font-style: Commit Mono ships only Regular and Bold here, so the
-      # Medium this used to request no longer exists (see CLAUDE.md).
+      font-size = 13;
       # No freetype-load-flags: ghostty's defaults (hinting, light target) are
       # what we want, and they measured sharper than the unhinted rendering
-      # (0.379 vs 0.359 fully-snapped ink pixels at 20px). Hitting `->`/`=>`
-      # with hinting is safe the way it was for JetBrains: Commit Mono keeps
-      # them monospaced whether or not ligatures are on, and its default joins
-      # (`::`, `||`, `...`) are multi-glyph contextual alternates, not one
-      # glyph with two advances (the Lilex problem, mishamyrt/Lilex#50).
+      # (0.379 vs 0.359 fully-snapped ink pixels at 20px).
       shell-integration = "fish";
       # ghostty 1.4 reworked copy-on-select (ghostty#12600): the Linux default
       # `primary` fills only the PRIMARY selection, so selecting text no longer

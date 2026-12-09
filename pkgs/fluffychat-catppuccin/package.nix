@@ -6,7 +6,7 @@
   fluffychat,
   paletteFile,
   flavor ? "mocha",
-  fontFamily ? "CommitMono Nerd Font",
+  fontFamily ? "FiraCode Nerd Font",
 }:
 
 # FluffyChat cannot be themed at runtime, so the scheme is compiled in:
