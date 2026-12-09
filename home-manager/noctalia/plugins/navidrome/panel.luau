@@ -260,6 +260,9 @@ render = function()
 			-- is reopened while `query` still holds the old text: the tabs stay
 			-- disabled by a search the field does not show, with no way to clear it.
 			value = query,
+			-- Grab the keyboard as the panel appears: typing a search is the first
+			-- thing anyone does here.
+			focus = true,
 			placeholder = "Search albums and artists",
 			submitOnEnter = true,
 			onChange = onSearch,

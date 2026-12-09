@@ -49,6 +49,9 @@ width = 560
 height = 640
 placement = "floating"
 position = "center"
+# The search field needs the keyboard the moment the panel opens; the default
+# on_demand only settles focus on a click, and niri does not route typing there.
+keyboard_focus = "exclusive"
 
 [[launcher_provider]]
 id = "music"
