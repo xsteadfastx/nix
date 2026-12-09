@@ -138,7 +138,9 @@ local panel = {
 		mock.tree = tree
 	end,
 	setWantsSecondTicks = function() end,
-	close = function() end,
+	close = function()
+		mock.closed = true
+	end,
 }
 
 local launcher = {

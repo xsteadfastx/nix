@@ -161,6 +161,15 @@ local function header()
 	for _, button in ipairs(buttons) do
 		table.insert(cells, button)
 	end
+	-- Same affordance the other panels carry; Escape and outside-click still work.
+	table.insert(cells, ui.button({
+		glyph = "close",
+		variant = "ghost",
+		tooltip = "Close",
+		onClick = function()
+			panel.close()
+		end,
+	}))
 	return ui.row({ gap = 8, align = "center", paddingH = 6 }, cells)
 end
 

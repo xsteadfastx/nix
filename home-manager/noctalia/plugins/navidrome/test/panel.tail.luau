@@ -34,6 +34,12 @@ input.props.onChange("")
 assert(find(mock.tree, function(n) return n.props.key == "al-a1" end), "clearing the search lost the album list")
 assert(find(mock.tree, function(n) return n.props.key == "ar-One" end) == nil, "cleared search kept artist rows")
 
+-- the header carries a close button, like the other plugin panels
+local closer = find(mock.tree, function(n) return n.kind == "button" and n.props.glyph == "close" end)
+assert(closer, "no close button in the header")
+closer.props.onClick()
+assert(mock.closed, "close button did not close the panel")
+
 -- the tabs stay clickable during a search and drop it
 find(mock.tree, function(n) return n.kind == "button" and n.props.text == "Recent" end).props.onClick()
 assert(find(mock.tree, function(n) return n.props.key == "ar-One" end) == nil, "tab switch kept the search results")
