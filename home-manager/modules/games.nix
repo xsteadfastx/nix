@@ -33,54 +33,60 @@ let
     ${pkgs.systemd}/bin/systemd-inhibit --who="${who}" --why="Gaming" ${cmd}
   '';
 
-  n64 = pkgs.writeShellScriptBin "n64" ''
-    set -euo pipefail
-    rom=$(${pkgs.findutils}/bin/find "${gamesLibrary}/n64" -type f | ${pkgs.fzf}/bin/fzf --preview "${pkgs.eza}/bin/eza -l {}")
-    [[ -n "$rom" ]] || exit 0
-    exec ${pkgs.mupen64plus}/bin/mupen64plus --video mupen64plus-video-glide64mk2.so "$rom"
-  '';
+  # One entry per system: where to look for a disc, and what to run with it.
+  # `dir = null` searches the whole library; `inhibit` wraps the emulator in
+  # systemd-inhibit for the ones that hide the pointer and read the gamepad
+  # directly.
+  systems = {
+    n64 = {
+      dir = "n64";
+      run = "${pkgs.mupen64plus}/bin/mupen64plus --video mupen64plus-video-glide64mk2.so";
+    };
+    nes = {
+      dir = "nes";
+      run = mednafenBase;
+    };
+    gamecube = {
+      dir = "gamecube";
+      run = "${pkgs.dolphin-emu}/bin/dolphin-emu";
+      inhibit = "Dolphin";
+    };
+    playstation = {
+      dir = null;
+      find = "-name playstationdisc.cue";
+      run = mednafenBase;
+    };
+    ps2 = {
+      dir = "playstation2";
+      run = "${pkgs.pcsx2}/bin/pcsx2-qt";
+      inhibit = "PCSX2";
+    };
+  };
 
-  nes = pkgs.writeShellScriptBin "nes" ''
-    set -euo pipefail
-    rom=$(${pkgs.findutils}/bin/find "${gamesLibrary}/nes" -type f | ${pkgs.fzf}/bin/fzf --preview "${pkgs.eza}/bin/eza -l {}")
-    [[ -n "$rom" ]] || exit 0
-    exec ${mednafenBase} "$rom"
-  '';
+  launcher =
+    name: s:
+    pkgs.writeShellScriptBin name ''
+      set -euo pipefail
+      rom=$(${pkgs.findutils}/bin/find "${gamesLibrary}${
+        lib.optionalString (s.dir != null) "/${s.dir}"
+      }" ${s.find or "-type f"} | ${pkgs.fzf}/bin/fzf --preview "${pkgs.eza}/bin/eza -l {}")
+      [[ -n "$rom" ]] || exit 0
+      ${if s ? inhibit then inhibit s.inhibit "${s.run} \"$rom\"" else "exec ${s.run} \"$rom\""}
+    '';
 
-  gamecube = pkgs.writeShellScriptBin "gamecube" ''
-    set -euo pipefail
-    rom=$(${pkgs.findutils}/bin/find "${gamesLibrary}/gamecube" -type f | ${pkgs.fzf}/bin/fzf --preview "${pkgs.eza}/bin/eza -l {}")
-    [[ -n "$rom" ]] || exit 0
-    ${inhibit "Dolphin" "${pkgs.dolphin-emu}/bin/dolphin-emu \"$rom\""}
-  '';
-
-  playstation = pkgs.writeShellScriptBin "playstation" ''
-    set -euo pipefail
-    cue=$(${pkgs.findutils}/bin/find "${gamesLibrary}" -name playstationdisc.cue | ${pkgs.fzf}/bin/fzf --preview "${pkgs.eza}/bin/eza -l {}")
-    [[ -n "$cue" ]] || exit 0
-    exec ${mednafenBase} "$cue"
-  '';
-
-  ps2 = pkgs.writeShellScriptBin "ps2" ''
-    set -euo pipefail
-    rom=$(${pkgs.findutils}/bin/find "${gamesLibrary}/playstation2" -type f | ${pkgs.fzf}/bin/fzf --preview "${pkgs.eza}/bin/eza -l {}")
-    [[ -n "$rom" ]] || exit 0
-    ${inhibit "PCSX2" "${pkgs.pcsx2}/bin/pcsx2-qt \"$rom\""}
-  '';
+  launchers = lib.mapAttrs launcher systems;
 in
 lib.mkIf cfg {
   programs.liliumVoyager.enable = true;
 
-  home.packages = with pkgs; [
-    chdToCue
-    dolphin-emu
-    gamecube
-    mednafen
-    mupen64plus
-    n64
-    nes
-    pcsx2
-    playstation
-    ps2
-  ];
+  home.packages =
+    with pkgs;
+    [
+      chdToCue
+      dolphin-emu
+      mednafen
+      mupen64plus
+      pcsx2
+    ]
+    ++ builtins.attrValues launchers;
 }
