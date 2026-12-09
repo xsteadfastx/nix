@@ -138,11 +138,17 @@ end
 function M.albums(kind: string, cb: ({ Album }?, string?) -> ())
 	get("getAlbumList2", { type = kind, size = "100" }, function(r, err)
 		if not r then
+			noctalia.log("getAlbumList2 type=" .. kind .. " failed: " .. tostring(err))
 			cb(nil, err)
 			return
 		end
-		local albums = r["albumList2"] and r["albumList2"]["album"]
-		cb(list(albums) :: { Album }, nil)
+		local albums = list(r["albumList2"] and r["albumList2"]["album"]) :: { Album }
+		if #albums == 0 then
+			-- Never silent: an empty list is why the panel would look blank, and the
+			-- request that produced it is worth a log line.
+			noctalia.log("getAlbumList2 type=" .. kind .. " returned no albums")
+		end
+		cb(albums, nil)
 	end)
 end
 

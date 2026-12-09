@@ -248,7 +248,7 @@ render = function()
 	end
 	if #rows == 0 then
 		table.insert(rows, ui.column({ padding = 8 }, {
-			ui.label({ text = status, color = "on_surface/0.6" }),
+			ui.label({ text = if status ~= "" then status else "No albums", color = "on_surface/0.6" }),
 		}))
 	end
 	panel.render(ui.column({ gap = 10, padding = 12 }, {
@@ -283,6 +283,24 @@ end
 
 -- Follow the player while the panel is open, but only repaint when what the
 -- header shows actually changed -- a re-render rebuilds every row.
+-- `noctalia msg plugin marv/navidrome:albums tab random` picks a tab, `refresh`
+-- reloads the current one. Also how the panel is driven when there is no pointer.
+function onIpc(event: string, payload: string?)
+	if event == "refresh" then
+		loadList()
+		return
+	end
+	if event ~= "tab" or payload == nil then
+		return
+	end
+	for index, kind in ipairs(TABS) do
+		if kind == payload then
+			onTab(index - 1)
+			return
+		end
+	end
+end
+
 function update()
 	if not ready then
 		return
