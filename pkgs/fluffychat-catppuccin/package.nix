@@ -95,12 +95,14 @@ let
     }
   '';
 
-  # nixpkgs' dartFixupHook passes `--suffix LD_LIBRARY_PATH : \"$path\"`
-  # (nixpkgs@3650b5b0e8): the escaped quotes end up inside the value, so the
+  # nixpkgs' dartFixupHook used to pass `--suffix LD_LIBRARY_PATH : \"$path\"`
+  # (nixpkgs@3650b5b0e8): the escaped quotes ended up inside the value, so the
   # last entry -- the libsqlcipher.so dir sqlite3.dart dlopens -- reads `…/lib"`
-  # and the app aborts with "Unable to open database". Patch that one line in
-  # the hook; --replace-fail breaks the build once upstream fixes it, so this
-  # can then simply be dropped.
+  # and the app aborted with "Unable to open database". Upstream has since fixed
+  # the quoting, so the pattern only exists on older darts: `--replace` rather
+  # than `--replace-fail`, which would abort the build the moment the hook is
+  # clean again (exactly what a `nix flake update` hit). Once no dart in reach
+  # carries the escaped form any more, fixHook can go entirely.
   fixHook =
     hook:
     if (hook.name or "") != "dart-fixup-hook" then
@@ -109,7 +111,7 @@ let
       makeSetupHook { name = "dart-fixup-hook"; } (
         runCommand "dart-fixup-hook.sh" { } ''
           substitute ${hook}/nix-support/setup-hook $out \
-            --replace-fail '\"$APPLICATION_LD_LIBRARY_PATH\"' '"$APPLICATION_LD_LIBRARY_PATH"'
+            --replace '\"$APPLICATION_LD_LIBRARY_PATH\"' '"$APPLICATION_LD_LIBRARY_PATH"'
         ''
       );
 in
