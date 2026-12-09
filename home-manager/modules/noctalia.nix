@@ -214,6 +214,16 @@ lib.mkIf cfg.desktop {
         setup_wizard_enabled = false;
         # Nothing else in this session registers a polkit agent.
         polkit_agent = true;
+        # Apps started from the launcher otherwise double-fork into this unit's
+        # cgroup, so every restart of noctalia -- each switch that touches this
+        # file, and every crash -- killed them with it (measured 2026-12-09:
+        # LibreWolf's wrapper and its 18 children sat in app.slice/noctalia.service).
+        # With this on, `systemd-run` gives each one its own transient service;
+        # docs.noctalia.dev/noctalia/compositor-settings/systemd-service says so
+        # explicitly, and it needs noctalia under the systemd user manager, which
+        # programs.noctalia.systemd.enable already is. `systemd-run` is on the
+        # system profile PATH, which is all this unit sees.
+        launch_apps_as_systemd_services = true;
         launcher = {
           show_settings_button = false;
           # Set in the GUI once; without this line the app-owned settings.toml
