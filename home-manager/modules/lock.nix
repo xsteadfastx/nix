@@ -32,7 +32,23 @@ lib.mkIf cfg.desktop {
       }
     ];
     events = {
-      before-sleep = "${pkgs.swaylock}/bin/swaylock -f";
+      # Lock, then pause whatever is playing. swayidle holds a `delay` sleep
+      # inhibitor while it runs this, so logind waits for it -- but "all paused"
+      # is still best-effort: MPRIS has no pause-all, this is a per-player loop
+      # over the names present at that instant. A player started later misses
+      # it, and one reporting CanPause=false (radio streams) only stops.
+      # `|| true`: playerctl exits non-zero if any player errors or exits mid-loop.
+      # The trailing `sleep 1` is load-bearing: Firefox/LibreWolf answers Pause
+      # before it has actually paused (measured 12ms..>1s), and logind freezes the
+      # box the moment this returns. Without the beat, the pause can land after
+      # the freeze and the stream carries on at wake.
+      # ${pkgs.coreutils}/bin/sleep, not `sleep`: swayidle execs this through a
+      # bare bash with no coreutils on PATH ("sleep: command not found", seen
+      # 2026-12-09 09:06:36), so every binary here needs a store path.
+      before-sleep =
+        "${pkgs.swaylock}/bin/swaylock -f; "
+        + "${pkgs.playerctl}/bin/playerctl --all-players pause || true; "
+        + "${pkgs.coreutils}/bin/sleep 1";
       # power-off can survive a suspend/resume; force the outputs back on so a
       # wake doesn't land on a black screen that only lights up on a keypress.
       after-resume = screenPower "on";
