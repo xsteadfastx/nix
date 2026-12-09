@@ -262,6 +262,27 @@ function M.playArtist(name: string)
 	end)
 end
 
+-- Subsonic `scrobble`. Per Navidrome's API notes, `stream` and `download` never
+-- count as a play -- only a client that says so does:
+--   submission = false  -> "now playing", `position` in seconds
+--   submission = true   -> the play itself, with the original `time` in ms
+-- The client decides when a song counts; the shell uses the server's own rule for
+-- reportPlayback: half the song or four minutes, whichever comes first.
+function M.scrobble(id: string, submission: boolean, positionSec: number?, timeMs: number?)
+	local params: Params = { id = id, submission = if submission then "true" else "false" }
+	if positionSec then
+		params["position"] = tostring(math.floor(positionSec))
+	end
+	if timeMs then
+		params["time"] = tostring(math.floor(timeMs))
+	end
+	get("scrobble", params, function(_, err)
+		if err then
+			noctalia.log("scrobble " .. id .. " failed: " .. tostring(err))
+		end
+	end)
+end
+
 -- Cover cache. Downloads are capped: a panel row starts one per album, and a
 -- burst of those starves the host's HTTP client -- the follow-up request (album
 -- list, search) then sits in the queue and the panel looks hung. Three at a time

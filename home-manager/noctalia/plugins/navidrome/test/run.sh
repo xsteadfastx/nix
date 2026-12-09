@@ -22,7 +22,7 @@ sed -i '1i local noctalia = require("./mock").noctalia' "$tmp/lib/api.luau"
 cp "$here/api_test.luau" "$tmp/api_test.luau"
 (cd "$tmp" && luau api_test.luau)
 
-for entry in panel launcher; do
+for entry in panel launcher service; do
 	sed 's|require("./lib/api.luau")|require("./lib/api")|' "$root/$entry.luau" >"$tmp/$entry.body.luau"
 	cat "$here/$entry.head.luau" "$tmp/$entry.body.luau" "$here/$entry.tail.luau" >"$tmp/${entry}_test.luau"
 	(cd "$tmp" && luau "${entry}_test.luau")

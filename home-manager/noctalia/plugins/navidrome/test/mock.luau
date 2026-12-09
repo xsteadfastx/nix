@@ -13,6 +13,7 @@ local mock = {
 	results = nil,
 	logs = {},
 	pendingDownloads = {},
+	player = nil,
 	config = {
 		server = "https://example.test/",
 		user = "admin",
@@ -82,10 +83,11 @@ local noctalia = {
 	notifyError = function(title, body)
 		print("[error] " .. title .. ": " .. tostring(body))
 	end,
-	-- The one entry that matters for assertions: the plugin never plays without
-	-- a password, so a nil here means the header/panel would stay empty.
 	mediaPlayer = function()
-		return nil
+		return mock.player
+	end,
+	setUpdateInterval = function(ms)
+		mock.interval = ms
 	end,
 	pluginDataDir = function() return "/data" end,
 	fileExists = function(path) return mock.exists[path] == true end,

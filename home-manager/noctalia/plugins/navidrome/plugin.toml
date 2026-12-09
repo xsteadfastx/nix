@@ -42,6 +42,13 @@ entry = "widget.luau"
 [widget.actions]
 left = "panel-toggle marv/navidrome:albums"
 
+# Playback reporting: without a scrobble the server never learns what was played, so
+# Recent and Frequent stay frozen (checked against the live server: a full /rest/stream
+# read does not move the album's played date).
+[[service]]
+id = "scrobble"
+entry = "service.luau"
+
 [[panel]]
 id = "albums"
 entry = "panel.luau"

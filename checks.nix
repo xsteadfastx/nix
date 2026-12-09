@@ -44,7 +44,7 @@ in
           echo "luau files must stay --!strict" >&2
           exit 1
         fi
-        luau-lsp analyze --definitions="$apiDefinitions" panel.luau launcher.luau widget.luau lib/api.luau
+        luau-lsp analyze --definitions="$apiDefinitions" panel.luau launcher.luau widget.luau service.luau lib/api.luau
         touch $out
       '';
 
