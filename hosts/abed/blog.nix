@@ -59,7 +59,7 @@ in
       # tree Caddy actually reads. No HTTP probe yet: until DNS points here
       # Caddy has no certificate for the name, so an https check against
       # localhost would fail for the wrong reason.
-      if ! grep -q XSTE "$profile/index.html" || ! test -s "$profile/fonts/IBMPlexMono-Medium.woff2"; then
+      if ! grep -q 'id=logo' "$profile/index.html" || ! test -s "$profile/fonts/SpaceMono-Regular.woff2"; then
         echo "published tree looks wrong, rolling back"
         nix-env -p "$profile" --rollback
         echo "$rev" > $state/broken
