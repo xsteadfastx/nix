@@ -28,6 +28,22 @@ let
   };
   statusbar = import ../lib/statusbar.nix { inherit lib; };
   h = ctp.hex;
+  # Subdirectories of the pinned community repo that this desktop actually runs.
+  communityPluginDirs = [
+    "cat"
+    "file-search"
+    "niri-displays"
+    "nixos-updates"
+    "process-manager"
+    "syncthing"
+    "tailscale"
+  ];
+  communityPlugins = pkgs.runCommand "noctalia-community-plugins" { } ''
+    mkdir -p $out
+    ${lib.concatMapStringsSep "\n" (
+      dir: "cp -r ${inputs.noctalia-plugins}/${dir} $out/${dir}"
+    ) communityPluginDirs}
+  '';
   # Same table as the zellij bar: cpu peach, memory sky, disk green, battery
   # pink, clock overlay1.
   seg = name: h statusbar.segments.${name}.color;
@@ -120,11 +136,18 @@ lib.mkIf cfg.desktop {
       # and auto_update = "none" keeps it from pulling anything in the background.
       # The built-in catalog is replaced by this list, so the store only shows
       # what is pinned here.
+      #
+      # The source holds only the plugins enabled below, not the whole repo: the
+      # shell parses every manifest it can see, and the rest of the repo contributes
+      # nothing but warnings about settings those plugins shadow (and a store list
+      # nobody opens -- the settings GUI is disabled). Trimmed at build time, so
+      # `nix flake update` still moves everything at once.
       plugins = {
         enabled = [
           "dotnetrob/cat"
           "davemhammer/tailscale"
           "dmopp/nixos-updates"
+          "marv/navidrome"
           "nightwatch75/file-search"
           "omerfuyar/process-manager"
           "raycursive/niri-displays"
@@ -135,9 +158,25 @@ lib.mkIf cfg.desktop {
           {
             name = "community";
             kind = "path";
-            location = "${inputs.noctalia-plugins}";
+            location = "${communityPlugins}";
+          }
+          # Ours, versioned with this module: home-manager/noctalia/plugins. A
+          # source is a directory of plugins plus its catalog.toml -- pointing it
+          # at a single plugin directory discovers nothing.
+          {
+            name = "nix-local";
+            kind = "path";
+            location = "${../noctalia/plugins}";
           }
         ];
+      };
+
+      # `/music` in the launcher and the album panel (Mod+Shift+M). The password
+      # is not a setting on purpose: it is read from gopass once per entry.
+      plugin_settings."marv/navidrome" = {
+        server = "https://sonic.xsfx.name";
+        user = "admin";
+        password_command = "${pkgs.gopass}/bin/gopass show -o websites/sonic.xsfx.name/admin";
       };
 
       # Tailscale peers flap constantly (phones going to sleep, DERP reconnects,
@@ -240,6 +279,8 @@ lib.mkIf cfg.desktop {
           "launcher"
           "taskbar"
           "media"
+          # Album browser: same lane as the media widget it feeds.
+          "navidrome"
         ];
         center = [ ];
         end = [
@@ -313,6 +354,11 @@ lib.mkIf cfg.desktop {
         };
         nixos-updates = {
           type = "dmopp/nixos-updates:updates";
+        };
+        # Glyph only; the click opens the album panel (bound in the plugin's own
+        # [widget.actions], so the bar's middle-click-override does not touch it).
+        navidrome = {
+          type = "marv/navidrome:bar";
         };
 
         # App icons per workspace, which is what wayle's niri-workspaces drew.

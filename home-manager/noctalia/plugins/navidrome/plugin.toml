@@ -1,0 +1,59 @@
+id = "marv/navidrome"
+name = "Navidrome"
+version = "0.1.0"
+# 51: noctalia.mediaPlayer() for the now-playing header. 5.6.0 rejects higher
+# levels outright ("incompatible"), so this stays at the lowest level that works.
+plugin_api = 51
+author = "marv"
+icon = "disc"
+description = "Browse newest and recently played albums from a Navidrome server, search albums and artists, play them with mpv."
+tags = ["music", "media", "navidrome", "subsonic"]
+dependencies = ["mpv", "mpv-mpris", "playerctl"]
+
+[[setting]]
+key = "server"
+type = "string"
+label_key = "settings.server.label"
+description_key = "settings.server.description"
+default = "https://sonic.xsfx.name"
+
+[[setting]]
+key = "user"
+type = "string"
+label_key = "settings.user.label"
+description_key = "settings.user.description"
+default = "admin"
+
+# The password never sits in config.toml: this command's stdout is the Navidrome
+# password, resolved once per entry runtime.
+[[setting]]
+key = "password_command"
+type = "string"
+label_key = "settings.password_command.label"
+description_key = "settings.password_command.description"
+default = "gopass show -o websites/sonic.xsfx.name/admin"
+
+# Bar entry: just the mark, the click opens the panel (declared here, not in the
+# script, so a user rebinding it in the bar settings just works).
+[[widget]]
+id = "bar"
+entry = "widget.luau"
+
+[widget.actions]
+left = "panel-toggle marv/navidrome:albums"
+
+[[panel]]
+id = "albums"
+entry = "panel.luau"
+width = 560
+height = 640
+placement = "floating"
+position = "center"
+
+[[launcher_provider]]
+id = "music"
+entry = "launcher.luau"
+prefix = "music"
+glyph = "disc"
+# Network-backed: wait for the typing to settle before hitting the server.
+debounce_ms = 250

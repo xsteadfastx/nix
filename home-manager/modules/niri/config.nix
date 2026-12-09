@@ -336,6 +336,10 @@ in
       // dropdowns live now.
       Mod+S repeat=false { spawn ${q noctalia} "msg" "panel-toggle" "control-center"; }
 
+      // Navidrome album browser (marv/navidrome plugin panel). Mod+M is
+      // maximize-column here, so the panel takes the shifted key instead.
+      Mod+Shift+M repeat=false { spawn ${q noctalia} "msg" "panel-toggle" "marv/navidrome:albums"; }
+
       // sway's window switcher (rofi's `window` mode), same key.
       Mod+Tab repeat=false { spawn ${q windowSwitch}; }
 

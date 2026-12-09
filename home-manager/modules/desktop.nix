@@ -101,6 +101,13 @@ in
     DEFAULT_BROWSER = "librewolf";
   };
 
+  # The Navidrome plugin drives mpv through MPRIS (transport buttons and the
+  # shell's media widget come from the same interface), so mpv needs the bridge.
+  # mpv only scans its own scripts dirs, and programs.mpv is not used here (the
+  # package is unstable, mpv.conf is hand-written), so the one .so is linked in.
+  xdg.configFile."mpv/scripts/mpris.so".source =
+    "${pkgs.mpvScripts.mpris}/share/mpv/scripts/mpris.so";
+
   # Detailed list instead of icons for every folder that has no view of its own.
   # Thunar reads the xfconf key "thunar"/"default-view" on each new window and
   # copies it into "last-view"; the GType name is the whole value. The key is

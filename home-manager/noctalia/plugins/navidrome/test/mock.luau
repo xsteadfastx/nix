@@ -1,0 +1,143 @@
+--!nonstrict
+-- Host mock for the tests: the parts of the noctalia API the plugin touches,
+-- recording what was asked for so the assertions can inspect it. Responses are
+-- already-decoded tables -- the real host does the JSON.
+
+local mock = {
+	requests = {},
+	written = {},
+	ran = {},
+	downloads = {},
+	exists = {},
+	tree = nil,
+	results = nil,
+	config = {
+		server = "https://example.test/",
+		user = "admin",
+		password_command = "echo s3cr3t",
+	},
+}
+
+local function album(id, name, artist)
+	return { id = id, name = name, artist = artist, coverArt = "al-" .. id .. "_x" }
+end
+
+local function envelope(payload)
+	payload["status"] = "ok"
+	payload["version"] = "1.16.1"
+	return { ["subsonic-response"] = payload }
+end
+
+-- A single album comes back as a bare object on purpose: some Subsonic servers
+-- collapse one-element arrays, and the plugin must normalise that.
+mock.http = function(request, cb)
+	table.insert(mock.requests, request.url)
+	local body
+	if request.url:find("type=recent", 1, true) then
+		body = envelope({ albumList2 = { album = { album("a2", "Two", "Zwei"), album("a3", "Three", "Drei") } } })
+	elseif request.url:find("getAlbumList2", 1, true) then
+		body = envelope({ albumList2 = { album = album("a1", "Solo", "One") } })
+	elseif request.url:find("search3", 1, true) then
+		body = envelope({
+			searchResult3 = { artist = { { id = "ar1", name = "One" } }, album = album("a1", "Solo", "One") },
+		})
+	elseif request.url:find("getAlbum?", 1, true) then
+		body = envelope({ album = { coverArt = "al-a1_x", song = { { id = "s1" }, { id = "s2" } } } })
+	elseif request.url:find("getTopSongs", 1, true) then
+		body = envelope({ topSongs = { song = { { id = "t1", coverArt = "al-t1_x" } } } })
+	else
+		body = envelope({ status = "failed", error = { message = "unrouted: " .. request.url } })
+	end
+	cb({ ok = true, status = 200, body = body })
+	return true
+end
+
+local noctalia = {
+	getConfig = function(key)
+		return mock.config[key]
+	end,
+	string = {
+		urlEncode = function(s)
+			return (tostring(s):gsub("[^%w%-%._~]", function(c)
+				return string.format("%%%02X", string.byte(c))
+			end))
+		end,
+		trim = function(s)
+			return (tostring(s):gsub("^%s+", ""):gsub("%s+$", ""))
+		end,
+	},
+	json = { decode = function(value) return value end },
+	notify = function(title, body)
+		print("[notify] " .. title .. ": " .. tostring(body))
+	end,
+	notifyError = function(title, body)
+		print("[error] " .. title .. ": " .. tostring(body))
+	end,
+	-- The one entry that matters for assertions: the plugin never plays without
+	-- a password, so a nil here means the header/panel would stay empty.
+	mediaPlayer = function()
+		return nil
+	end,
+	pluginDataDir = function() return "/data" end,
+	fileExists = function(path) return mock.exists[path] == true end,
+	mkdirAll = function() return true end,
+	writeFile = function(path, content)
+		mock.written[path] = content
+		return true
+	end,
+	download = function(url, dest, cb)
+		table.insert(mock.downloads, { url = url, dest = dest })
+		mock.exists[dest] = true
+		cb(true)
+		return true
+	end,
+	runAsync = function(cmd, cb)
+		table.insert(mock.ran, cmd)
+		if cb then
+			cb({ exitCode = 0, stdout = "s3cr3t\n", stderr = "" })
+		end
+		return true
+	end,
+	http = mock.http,
+}
+
+local function node(kind)
+	return function(props, children)
+		return { kind = kind, props = props or {}, children = children or {} }
+	end
+end
+
+local ui = {
+	column = node("column"),
+	row = node("row"),
+	label = node("label"),
+	glyph = node("glyph"),
+	image = node("image"),
+	box = node("box"),
+	button = node("button"),
+	input = node("input"),
+	scroll = node("scroll"),
+}
+
+local panel = {
+	render = function(tree)
+		mock.tree = tree
+	end,
+	setWantsSecondTicks = function() end,
+	close = function() end,
+}
+
+local launcher = {
+	setResults = function(query, results)
+		mock.resultQuery = query
+		mock.results = results
+	end,
+}
+
+return {
+	noctalia = noctalia,
+	ui = ui,
+	panel = panel,
+	launcher = launcher,
+	state = mock,
+}

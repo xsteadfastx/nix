@@ -1,0 +1,272 @@
+--!strict
+-- Shared Subsonic client for the entries of this plugin: auth, API calls, cover
+-- cache, playback. Each entry gets its own module instance, so the password
+-- command runs once per entry (two entries: panel and launcher).
+--
+-- Auth: Navidrome's /rest API does NOT accept HTTP basic auth (it answers
+-- "missing parameter: 'u'"), and token auth (t=md5(pass+salt)) is out because
+-- the plugin sandbox has no MD5. It does accept `p=enc:<hex of the password>`,
+-- which is what every request below uses.
+
+export type Album = {
+	id: string,
+	name: string,
+	artist: string?,
+	year: number?,
+	coverArt: string?,
+}
+
+export type Artist = {
+	id: string?,
+	name: string,
+}
+
+export type Song = {
+	id: string,
+	coverArt: string?,
+	artist: string?,
+	title: string?,
+}
+
+type Params = { [string]: string }
+
+local M = {}
+
+local base = ""
+local user = ""
+local pass = ""
+local havePass = false
+local waiting: { () -> () } = {}
+local resolving = false
+
+local function hex(s: string): string
+	return (s:gsub(".", function(c: string): string
+		return string.format("%02x", string.byte(c))
+	end))
+end
+
+local function enc(s: string): string
+	return noctalia.string.urlEncode(tostring(s))
+end
+
+local function auth(): string
+	return "u=" .. enc(user) .. "&p=enc:" .. hex(pass) .. "&v=1.16.1&c=noctalia&f=json"
+end
+
+local function url(path: string, params: Params?): string
+	local parts = { auth() }
+	for k, v in pairs(params or {}) do
+		table.insert(parts, enc(k) .. "=" .. enc(v))
+	end
+	return base .. "/rest/" .. path .. "?" .. table.concat(parts, "&")
+end
+
+-- Subsonic JSON collapses a one-element array into a bare object on some
+-- servers, so every list read from the response goes through this.
+local function list(value: any): { any }
+	if value == nil then
+		return {}
+	end
+	if value[1] == nil then
+		return { value }
+	end
+	return value
+end
+
+function M.init(onReady: () -> ())
+	base = (noctalia.getConfig("server") or ""):gsub("/+$", "")
+	user = noctalia.getConfig("user") or ""
+	if havePass then
+		onReady()
+		return
+	end
+	table.insert(waiting, onReady)
+	if resolving then
+		return
+	end
+	resolving = true
+
+	local cmd = noctalia.getConfig("password_command") or ""
+	if noctalia.string.trim(cmd) == "" then
+		noctalia.notifyError("Navidrome", "password_command is empty")
+		return
+	end
+	-- ponytail: no retry on a failed command; the gear icon / plugin reload is
+	-- one click away. Add a retry loop if gopass ever turns flaky on unlock.
+	noctalia.runAsync(cmd, function(res)
+		resolving = false
+		local out = (res.stdout or ""):gsub("%s+$", "")
+		if res.exitCode ~= 0 or out == "" then
+			noctalia.notifyError("Navidrome", "password_command failed: " .. (res.stderr or "no output"))
+			return
+		end
+		pass = out
+		havePass = true
+		local pending = waiting
+		waiting = {}
+		for _, fn in ipairs(pending) do
+			fn()
+		end
+	end)
+end
+
+local function get(path: string, params: Params?, cb: (any?, string?) -> ())
+	noctalia.http({ url = url(path, params) }, function(res)
+		if not res.ok then
+			cb(nil, "HTTP " .. tostring(res.status))
+			return
+		end
+		local body = noctalia.json.decode(res.body) :: any
+		if not body then
+			cb(nil, "bad JSON")
+			return
+		end
+		local r = body["subsonic-response"]
+		if not r or r["status"] ~= "ok" then
+			local msg = "request failed"
+			if r and r["error"] and r["error"]["message"] then
+				msg = r["error"]["message"]
+			end
+			cb(nil, msg)
+			return
+		end
+		cb(r, nil)
+	end)
+end
+
+-- kind: "newest" or "recent"
+function M.albums(kind: string, cb: ({ Album }?, string?) -> ())
+	get("getAlbumList2", { type = kind, size = "100" }, function(r, err)
+		if not r then
+			cb(nil, err)
+			return
+		end
+		local albums = r["albumList2"] and r["albumList2"]["album"]
+		cb(list(albums) :: { Album }, nil)
+	end)
+end
+
+function M.search(q: string, cb: ({ Artist }?, { Album }?, string?) -> ())
+	get("search3", { query = q, artistCount = "6", albumCount = "20", songCount = "0" }, function(r, err)
+		if not r then
+			cb(nil, nil, err)
+			return
+		end
+		local s = r["searchResult3"] or {}
+		cb(list(s["artist"]) :: { Artist }, list(s["album"]) :: { Album }, nil)
+	end)
+end
+
+-- cover: album art already on disk. mpv-mpris only exposes mpris:artUrl for a
+-- local cover (remote streams have no embedded art to read), which is what the
+-- shell's media widget shows, so the album cover travels with the player.
+function M.play(songs: { Song }, cover: string?)
+	if #songs == 0 then
+		noctalia.notify("Navidrome", "Nothing to play")
+		return
+	end
+	local lines = {}
+	for _, song in ipairs(songs) do
+		table.insert(lines, base .. "/rest/stream?" .. auth() .. "&id=" .. enc(song.id))
+	end
+	-- The stream URLs carry the password, so the playlist stays owner-only.
+	local dir, dirErr = noctalia.pluginDataDir()
+	if not dir then
+		noctalia.notifyError("Navidrome", dirErr or "no plugin data directory")
+		return
+	end
+	local file = dir .. "/current.m3u"
+	local ok, err = noctalia.writeFile(file, table.concat(lines, "\n") .. "\n")
+	if not ok then
+		noctalia.notifyError("Navidrome", err or "could not write the playlist")
+		return
+	end
+	-- One mpv at a time: stop the previous instance (through MPRIS) before
+	-- starting the next, sequenced so the newcomer cannot be the one killed.
+	-- ponytail: restart mpv per album; an `mpv --idle --input-ipc-server`
+	-- daemon would keep gapless playback, add it if the gap ever annoys.
+	noctalia.runAsync({ "playerctl", "-p", "mpv", "stop" }, function()
+		local args: { string } = {
+			"mpv",
+			"--no-video",
+			"--force-window=no",
+			"--really-quiet",
+			"--playlist=" .. file,
+		}
+		if cover then
+			table.insert(args, "--cover-art-files=" .. cover)
+		end
+		noctalia.runAsync(args)
+	end)
+end
+
+-- Starts a list with `coverArt` attached to the player. The panel has almost
+-- always cached that cover already; on a first play the start waits for the
+-- download so the shell's media widget gets art too -- one round trip, and a
+-- failed download still plays, just without art.
+local function playWithArt(songs: { Song }, coverArt: string?)
+	if not coverArt or coverArt == "" then
+		M.play(songs)
+		return
+	end
+	local cached = M.cover(coverArt, function(downloaded)
+		M.play(songs, downloaded)
+	end)
+	if cached then
+		M.play(songs, cached)
+	end
+end
+
+function M.playAlbum(id: string, cb: ((boolean?, string?) -> ())?)
+	get("getAlbum", { id = id }, function(r, err)
+		if not r then
+			if cb then
+				cb(nil, err)
+			end
+			return
+		end
+		local album = r["album"] or {}
+		playWithArt(list(album["song"]) :: { Song }, album["coverArt"])
+		if cb then
+			cb(true)
+		end
+	end)
+end
+
+function M.playArtist(name: string)
+	get("getTopSongs", { artist = name, count = "50" }, function(r, err)
+		if not r then
+			noctalia.notifyError("Navidrome", err or "request failed")
+			return
+		end
+		local top = r["topSongs"] or {}
+		local songs = list(top["song"]) :: { Song }
+		-- Top songs span albums, so the first track's art is the closest thing to a
+		-- cover for the list; getArtist's image is an external URL and may be absent.
+		playWithArt(songs, if songs[1] then songs[1].coverArt else nil)
+	end)
+end
+
+-- Returns the cached cover file when it is already on disk, otherwise starts a
+-- download and returns nil; `cb` fires when the file is ready.
+function M.cover(coverArt: string?, cb: (string?) -> ()): string?
+	if not coverArt or coverArt == "" then
+		return nil
+	end
+	local root = noctalia.pluginDataDir()
+	if not root then
+		return nil
+	end
+	local dir = root .. "/covers"
+	local file = dir .. "/" .. (coverArt:gsub("[^%w_.-]", "_")) .. ".jpg"
+	if noctalia.fileExists(file) then
+		return file
+	end
+	noctalia.mkdirAll(dir)
+	noctalia.download(url("getCoverArt", { id = coverArt, size = "300" }), file, function(ok)
+		cb(if ok then file else nil)
+	end)
+	return nil
+end
+
+return M

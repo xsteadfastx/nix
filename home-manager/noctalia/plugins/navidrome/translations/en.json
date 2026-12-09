@@ -1,0 +1,8 @@
+{
+  "settings.server.label": "Server URL",
+  "settings.server.description": "Base URL of the Navidrome instance, without /rest.",
+  "settings.user.label": "User",
+  "settings.user.description": "Navidrome user name.",
+  "settings.password_command.label": "Password command",
+  "settings.password_command.description": "Shell command whose stdout is the password (one trailing newline is stripped)."
+}
