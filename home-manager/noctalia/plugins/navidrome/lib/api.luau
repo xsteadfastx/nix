@@ -262,8 +262,43 @@ function M.playArtist(name: string)
 	end)
 end
 
--- Returns the cached cover file when it is already on disk, otherwise starts a
--- download and returns nil; `cb` fires when the file is ready.
+-- Cover cache. Downloads are capped: a panel row starts one per album, and a
+-- burst of those starves the host's HTTP client -- the follow-up request (album
+-- list, search) then sits in the queue and the panel looks hung. Three at a time
+-- keeps the client free for what the user is actually waiting for.
+local COVER_PARALLEL = 3
+local coverQueue: { { file: string, url: string } } = {}
+local coverQueued: { [string]: boolean } = {}
+local coverWaiters: { [string]: { (string?) -> () } } = {}
+local coverInflight = 0
+
+local function flushCover(file: string, path: string?)
+	local waiters = coverWaiters[file]
+	coverWaiters[file] = nil
+	for _, fn in ipairs(waiters or {}) do
+		fn(path)
+	end
+end
+
+local function pumpCovers()
+	while coverInflight < COVER_PARALLEL and #coverQueue > 0 do
+		local job = table.remove(coverQueue, 1) :: { file: string, url: string }
+		coverInflight = coverInflight + 1
+		noctalia.download(job.url, job.file, function(ok)
+			coverInflight = coverInflight - 1
+			coverQueued[job.file] = nil
+			if not ok then
+				noctalia.log("cover download failed: " .. job.file)
+			end
+			flushCover(job.file, if ok then job.file else nil)
+			pumpCovers()
+		end)
+	end
+end
+
+-- Returns the cached cover file when it is already on disk or queued for
+-- download, otherwise queues it and returns nil; `cb` fires with the path when
+-- the file is ready (nil when the download failed).
 function M.cover(coverArt: string?, cb: (string?) -> ()): string?
 	if not coverArt or coverArt == "" then
 		return nil
@@ -277,10 +312,20 @@ function M.cover(coverArt: string?, cb: (string?) -> ()): string?
 	if noctalia.fileExists(file) then
 		return file
 	end
-	noctalia.mkdirAll(dir)
-	noctalia.download(url("getCoverArt", { id = coverArt, size = "300" }), file, function(ok)
-		cb(if ok then file else nil)
-	end)
+
+	local waiters = coverWaiters[file]
+	if not waiters then
+		waiters = {}
+		coverWaiters[file] = waiters
+	end
+	table.insert(waiters, cb)
+
+	if not coverQueued[file] then
+		coverQueued[file] = true
+		noctalia.mkdirAll(dir)
+		table.insert(coverQueue, { file = file, url = url("getCoverArt", { id = coverArt, size = "300" }) })
+		pumpCovers()
+	end
 	return nil
 end
 

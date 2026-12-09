@@ -12,6 +12,7 @@ local mock = {
 	tree = nil,
 	results = nil,
 	logs = {},
+	pendingDownloads = {},
 	config = {
 		server = "https://example.test/",
 		user = "admin",
@@ -95,6 +96,11 @@ local noctalia = {
 	end,
 	download = function(url, dest, cb)
 		table.insert(mock.downloads, { url = url, dest = dest })
+		if mock.deferDownloads then
+			-- Held open on purpose: lets a test see how many are in flight.
+			table.insert(mock.pendingDownloads, { dest = dest, cb = cb })
+			return true
+		end
 		mock.exists[dest] = true
 		cb(true)
 		return true
@@ -141,6 +147,14 @@ local launcher = {
 		mock.results = results
 	end,
 }
+
+function mock.completeDownload()
+	local job = table.remove(mock.pendingDownloads, 1)
+	if job then
+		mock.exists[job.dest] = true
+		job.cb(true)
+	end
+end
 
 return {
 	noctalia = noctalia,

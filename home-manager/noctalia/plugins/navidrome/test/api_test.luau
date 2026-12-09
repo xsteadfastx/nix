@@ -97,4 +97,19 @@ assert(
 	"artist playback has no art: " .. tostring(artistCover)
 )
 
+-- 6. cover downloads are capped: a panel row starts one per album, and a burst of
+-- them starves the host's HTTP client (the album list / search behind it stalls)
+mock.deferDownloads = true
+for i = 1, 6 do
+	api.cover("cap-" .. i, function() end)
+end
+assert(#mock.pendingDownloads == 3, "expected 3 in-flight cover downloads, got " .. #mock.pendingDownloads)
+mock.completeDownload()
+assert(#mock.pendingDownloads == 3, "a finished download must let the next one start")
+for _ = 1, 10 do
+	mock.completeDownload()
+end
+assert(#mock.pendingDownloads == 0, "download queue did not drain")
+mock.deferDownloads = false
+
 print("ok: api.luau")
