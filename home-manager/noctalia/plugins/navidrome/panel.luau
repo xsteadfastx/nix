@@ -283,8 +283,9 @@ end
 
 -- Follow the player while the panel is open, but only repaint when what the
 -- header shows actually changed -- a re-render rebuilds every row.
--- `noctalia msg plugin marv/navidrome:albums tab random` picks a tab, `refresh`
--- reloads the current one. Also how the panel is driven when there is no pointer.
+-- `noctalia msg plugin marv/navidrome:albums all tab random` picks a tab and
+-- `... all refresh` reloads the current one (entry, target, event, payload). How
+-- the panel is driven when there is no pointer to click with.
 function onIpc(event: string, payload: string?)
 	if event == "refresh" then
 		loadList()
