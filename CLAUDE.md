@@ -115,8 +115,10 @@ Lifecycle: requires pi/Claude restart to take effect.
 - `pkill pi` (pattern match) also kills `pipewire`/`pipewire-pulse`; use `pkill -x pi`. A Bluetooth sink that connects while wireplumber is down stays "connected" with no A2DP ("Protocol not available") until reconnected.
 
 ### IPU7 webcam (OV02C10 on Lunar Lake)
-**Disabled 2026-10-21**: `hosts/coltrane/ipu7.nix` is no longer imported (file
-kept). Reboot panicked twice (shutdown before 2026-09-21 boot, and 2026-10-21):
+**Deleted 2026-12-09**, unimported since 2026-10-21 and parked as a file until
+then: the module is in git history (`git log --all -- hosts/coltrane/ipu7.nix`),
+and the facts below are why it is worth resurrecting rather than rewriting.
+Reboot panicked twice (shutdown before 2026-09-21 boot, and 2026-10-21):
 `list_del corruption` / `kernel BUG at lib/list_debug.c:62` in
 `device_shutdown`, with a device-list link pointing into module memory
 (`0xffffffffc…110` both times → a module-static object). The out-of-tree
@@ -125,7 +127,7 @@ kept). Reboot panicked twice (shutdown before 2026-09-21 boot, and 2026-10-21):
 those two next. The SoundWire timeouts in that pstore dump come *after* the
 BUG — aftermath, not cause.
 
-The internal camera worked (`hosts/coltrane/ipu7.nix`, imported 2026-09-04 → 2026-10-21).
+The internal camera worked (imported 2026-09-04 → 2026-10-21).
 Hard-won facts:
 
 - **"Black frames" was mostly a measurement artifact.** The HAL's *first* buffer
