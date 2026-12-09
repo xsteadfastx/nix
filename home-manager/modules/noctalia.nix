@@ -231,8 +231,7 @@ lib.mkIf cfg.desktop {
           "taskbar"
           "media"
         ];
-        # No active_window: it only repeats the focused window, which is the one being
-        # looked at, and the taskbar already shows where the apps run.
+        center = [ ];
         end = [
           "nixos-updates"
           "process-manager"
