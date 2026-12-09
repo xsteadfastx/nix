@@ -1,4 +1,4 @@
-# xsteadfastx.org is built from its own flake (git.xsfx.dev/xsteadfastx/blog)
+# xsteadfastx.org is built from its own flake (the GitHub mirror of the blog)
 # and published here, but deliberately NOT as a flake input of this repo: an
 # input would mean a nixos-rebuild on abed for every blog post, and the Matrix
 # bot that will publish later only ever commits. So this host polls the repo,
@@ -11,9 +11,13 @@
 let
   state = "/var/lib/xsteadfastx.org";
   profile = "/nix/var/nix/profiles/blog";
-  # the git+ prefix is not cosmetic: without it nix treats an https URL as a
+  # The git+ prefix is not cosmetic: without it nix treats an https URL as a
   # tarball and fails with "Unrecognized archive format".
-  repo = "git+https://git.xsfx.dev/xsteadfastx/blog.git";
+  #
+  # GitHub, not git.xsfx.dev: Forgejo runs on this very host, so a colmena apply
+  # restarts it — and the unit, started by that same activation, pulled straight
+  # into a 502. The mirror is pushed to alongside the primary remote.
+  repo = "git+https://github.com/xsteadfastx/blog.git";
 in
 {
   systemd.tmpfiles.rules = [ "d ${state} 0755 root root - -" ];

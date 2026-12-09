@@ -111,7 +111,13 @@ function M.init(onReady: () -> ())
 end
 
 local function get(path: string, params: Params?, cb: (any?, string?) -> ())
-	noctalia.http({ url = url(path, params) }, function(res)
+	local requestUrl = url(path, params)
+	local started = noctalia.nowMs()
+	-- Logged at both ends: a request that never returns is indistinguishable from an
+	-- empty result in the panel, and only the journal can tell the two apart.
+	noctalia.log("GET " .. path .. " " .. tostring(params and params["type"] or ""))
+	noctalia.http({ url = requestUrl }, function(res)
+		noctalia.log("done " .. path .. " status=" .. tostring(res.status) .. " " .. tostring(noctalia.nowMs() - started) .. "ms")
 		if not res.ok then
 			cb(nil, "HTTP " .. tostring(res.status))
 			return
@@ -136,7 +142,10 @@ end
 
 -- kind: "newest" or "recent"
 function M.albums(kind: string, cb: ({ Album }?, string?) -> ())
-	get("getAlbumList2", { type = kind, size = "100" }, function(r, err)
+	-- Random rows each start a cover download, and 100 of those in flight starved the
+	-- request that fetched them in the first place (panel stuck on "Loading…").
+	local size = if kind == "random" then "30" else "100"
+	get("getAlbumList2", { type = kind, size = size }, function(r, err)
 		if not r then
 			noctalia.log("getAlbumList2 type=" .. kind .. " failed: " .. tostring(err))
 			cb(nil, err)

@@ -11,6 +11,7 @@ local mock = {
 	exists = {},
 	tree = nil,
 	results = nil,
+	logs = {},
 	config = {
 		server = "https://example.test/",
 		user = "admin",
@@ -67,6 +68,13 @@ local noctalia = {
 		end,
 	},
 	json = { decode = function(value) return value end },
+	log = function(message)
+		table.insert(mock.logs, message)
+	end,
+	nowMs = function()
+		mock.now = (mock.now or 0) + 5
+		return mock.now
+	end,
 	notify = function(title, body)
 		print("[notify] " .. title .. ": " .. tostring(body))
 	end,
