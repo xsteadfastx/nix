@@ -100,6 +100,20 @@
         '';
       };
 
+      # .de has served the same pages as .org for years, which is duplicate
+      # content for anyone reading both. One canonical name, the rest redirects.
+      "xsteadfastx.de" = {
+        extraConfig = ''
+          redir https://xsteadfastx.org{uri} permanent
+        '';
+      };
+
+      "www.xsteadfastx.de" = {
+        extraConfig = ''
+          redir https://xsteadfastx.org{uri} permanent
+        '';
+      };
+
       "xsteadfastx.org" = {
         extraConfig = ''
           # Served straight out of the store. The symlink is moved by the
