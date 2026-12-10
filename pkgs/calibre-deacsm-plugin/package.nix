@@ -30,8 +30,8 @@ let
   src = fetchFromGitHub {
     owner = "Leseratte10";
     repo = "acsm-calibre-plugin";
-    rev = "c3f50909d20a6eac59cf22a6ccd783600c230820";
-    hash = "sha256-acEKvhkkNbEF+dU8ntxA2AUvHW16BnUkhokmmxJsTSI=";
+    rev = "93f07991622119b36337382b642981ab90291b2c";
+    hash = "sha256-g33/ctBtPe/UBPYvv6ySWDI3eLVI5uqBrRn9KZx0/HM=";
   };
 
   # Prebuilt module zips from the repo's `config` release, as upstream's
@@ -52,7 +52,7 @@ in
 runCommand "calibre-deacsm-plugin"
   {
     # for nix-update
-    version = "0.0.16-unstable-2026-11-19";
+    version = "0.1.1-unstable-2026-12-10";
     passthru.updateScript = nix-update-script { extraArgs = [ "--version=branch" ]; };
     inherit src asn1crypto oscrypto;
     nativeBuildInputs = [
